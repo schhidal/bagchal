@@ -39,6 +39,7 @@
   <span id="clkG">🐐 Goats 00:00</span>
   <span id="clkT">🐯 Tigers 00:00</span>
   <span id="clkAll">⏱ Total 00:00</span>
+    <button id="clkBtn" onclick="toggleClock()">⏸ Pause</button>
 </div>
 <div id="status"></div>
   <label style="margin-left:8px;color:#e0cfa8;font-size:14px;cursor:pointer;">
@@ -406,6 +407,7 @@ canvas.addEventListener("pointerdown", e => {
 
 /* ---------- Clocks ---------- */
 let ended = false;
+let paused = false;
 let clock = { G: 0, T: 0 };
 let lastTick = Date.now();
 
@@ -418,7 +420,7 @@ function renderClocks() {
   document.getElementById("clkG").textContent = "🐐 Goats " + fmt(clock.G);
   document.getElementById("clkT").textContent = "🐯 Tigers " + fmt(clock.T);
   document.getElementById("clkAll").textContent = "⏱ Total " + fmt(clock.G + clock.T);
-  const live = state && !ended;
+    const live = state && !ended && !paused;
   document.getElementById("clkG").classList.toggle("active", live && state.turn === "G");
   document.getElementById("clkT").classList.toggle("active", live && state.turn === "T");
 }
@@ -428,12 +430,18 @@ function resetClocks() {
   lastTick = Date.now();
   renderClocks();
 }
+function toggleClock() {
+  paused = !paused;
+  lastTick = Date.now();
+  document.getElementById("clkBtn").textContent = paused ? "▶ Start" : "⏸ Pause";
+  renderClocks();
+}
 
 setInterval(() => {
   const now = Date.now();
   const dt = (now - lastTick) / 1000;
   lastTick = now;
-  if (state && !ended) clock[state.turn] += dt;
+  if (state && !ended && !paused) clock[state.turn] += dt;
   renderClocks();
 }, 250);
 
