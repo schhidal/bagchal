@@ -214,4 +214,97 @@ function drawGoat(x, y) {
   polygon([[x - 4, y + 18], [x + 4, y + 18], [x, y + 30]], "#eee", "#555", 1.5);
 }
 
-const xy = (r, c) => [MARGIN + c * CELL, MARGIN + r *
+const xy = (r, c) => [MARGIN + c * CELL, MARGIN + r * CELL];
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const [x, y] = xy(r, c);
+    for (const [dr, dc] of dirs(r, c)) {
+      const nr = r + dr, nc = c + dc;
+      if (inb(nr, nc)) { const [x2, y2] = xy(nr, nc); line(x, y, x2, y2, "#5a3b1a", 2); }
+    }
+  }
+  const over = winner(state);
+  if (selected && !over) {
+    for (const m of getMoves(state))
+      if (same(m.from, selected)) { const [x, y] = xy(...m.to); circle(x, y, 11, "#4caf50"); }
+  }
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const [x, y] = xy(r, c);
+    const p = state.board[r][c];
+    if (p === ".") circle(x, y, 5, "#5a3b1a");
+    else if (p === "T") drawTiger(x, y);
+    else drawGoat(x, y);
+    if (same(selected, [r, c])) circle(x, y, 38, null, "#2196f3", 4);
+  }
+  let msg;
+  if (over) msg = over === "T" ? "🐯 Tigers win!" : "🐐 Goats win!";
+  else {
+    msg = (state.turn === "G" ? "Goats" : "Tigers") + " to move";
+    if (state.turn === "G" && state.hand > 0) msg += " (place a goat)";
+  }
+  statusEl.textContent = `${msg}  |  Goats in hand: ${state.hand}  |  Captured: ${state.captured}/5`;
+}
+
+/* ---------- Game flow ---------- */
+let state, human, selected, busy;
+
+function isHumanTurn() { return human === null || human === state.turn; }
+
+function newGame(h) {
+  state = newState();
+  human = h;
+  selected = null;
+  busy = false;
+  draw();
+  afterMove();
+}
+
+function play(m) {
+  state = applyMove(state, m);
+  selected = null;
+  draw();
+  afterMove();
+}
+
+function afterMove() {
+  if (winner(state) || isHumanTurn()) return;
+  busy = true;
+  statusEl.textContent = "Computer is thinking...";
+  setTimeout(() => {
+    const depth = parseInt(document.getElementById("level").value, 10);
+    const [, m] = minimax(state, depth, -Infinity, Infinity);
+    busy = false;
+    if (m) play(m);
+  }, 80);
+}
+
+canvas.addEventListener("pointerdown", e => {
+  if (busy || winner(state) || !isHumanTurn()) return;
+  const rect = canvas.getBoundingClientRect();
+  const scale = canvas.width / rect.width;
+  const px = (e.clientX - rect.left) * scale;
+  const py = (e.clientY - rect.top) * scale;
+  const c = Math.round((px - MARGIN) / CELL);
+  const r = Math.round((py - MARGIN) / CELL);
+  if (!inb(r, c)) return;
+  const [x, y] = xy(r, c);
+  if ((px - x) ** 2 + (py - y) ** 2 > 45 ** 2) return;
+  const moves = getMoves(state);
+  if (state.turn === "G" && state.hand > 0) {
+    const m = moves.find(m => m.from === null && same(m.to, [r, c]));
+    if (m) play(m);
+    return;
+  }
+  if (state.board[r][c] === state.turn) { selected = [r, c]; draw(); }
+  else if (selected) {
+    const m = moves.find(m => same(m.from, selected) && same(m.to, [r, c]));
+    if (m) play(m);
+  }
+});
+
+newGame("G");
+</script>
+</body>
+</html>
