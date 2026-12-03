@@ -39,7 +39,9 @@
   <span id="clkG">🐐 Goats 00:00</span>
   <span id="clkT">🐯 Tigers 00:00</span>
   <span id="clkAll">⏱ Total 00:00</span>
-    <button id="clkBtn" onclick="toggleClock()">⏸ Pause</button>
+      <button onclick="startClock()">▶ Start</button>
+  <button onclick="stopClock()">⏹ Stop</button>
+  <button onclick="resetClockBtn()">↺ Reset</button>
 </div>
 <div id="status"></div>
   <label style="margin-left:8px;color:#e0cfa8;font-size:14px;cursor:pointer;">
@@ -430,10 +432,20 @@ function resetClocks() {
   lastTick = Date.now();
   renderClocks();
 }
-function toggleClock() {
-  paused = !paused;
+function startClock() {
+  paused = false;
   lastTick = Date.now();
-  document.getElementById("clkBtn").textContent = paused ? "▶ Start" : "⏸ Pause";
+  renderClocks();
+}
+
+function stopClock() {
+  paused = true;
+  renderClocks();
+}
+
+function resetClockBtn() {
+  clock = { G: 0, T: 0 };
+  lastTick = Date.now();
   renderClocks();
 }
 
