@@ -212,43 +212,30 @@ function polygon(pts, fill, stroke, lw) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
 }
 
-function drawTiger(x, y) {
-  circle(x - 20, y - 24, 9, "#e67e22", "#000", 2);
-  circle(x + 20, y - 24, 9, "#e67e22", "#000", 2);
-  circle(x, y, 28, "#f39c12", "#000", 2);
-  ctx.beginPath(); ctx.ellipse(x, y + 10, 18, 12, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "#fff3d6"; ctx.fill();
-  for (const d of [-1, 1]) {
-    line(x + d * 28, y - 8, x + d * 17, y - 6, "#000", 3);
-    line(x + d * 28, y + 2, x + d * 18, y + 2, "#000", 3);
-    line(x + d * 6, y - 27, x + d * 8, y - 16, "#000", 3);
-    circle(x + d * 11, y - 5, 5, "#2ecc71", "#000", 1.5);
-    circle(x + d * 11, y - 5, 2, "#000");
+const imgTiger = new Image();
+const imgGoat = new Image();
+imgTiger.onload = imgGoat.onload = () => { if (state) draw(); };
+imgTiger.src = "tiger.png";
+imgGoat.src = "goat.png";
+
+function drawToken(img, x, y, R) {
+  if (img.complete && img.naturalWidth > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(img, x - R, y - R, R * 2, R * 2);
+    ctx.restore();
+  } else {
+    circle(x, y, R, "#999");
   }
-  line(x, y - 27, x, y - 15, "#000", 3);
-  polygon([[x - 6, y + 3], [x + 6, y + 3], [x, y + 11]], "#c0392b", "#000", 1.5);
-  line(x, y + 11, x, y + 16, "#000", 2);
-  line(x, y + 16, x - 7, y + 19, "#000", 2);
-  line(x, y + 16, x + 7, y + 19, "#000", 2);
 }
 
-function drawGoat(x, y) {
-  for (const d of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(x + d * 20, y - 22, 14, d === 1 ? Math.PI : 0, d === 1 ? Math.PI * 1.9 : Math.PI * 0.9 + Math.PI, d !== 1);
-    ctx.strokeStyle = "#7f6a4d"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
-    polygon([[x + d * 18, y - 8], [x + d * 38, y - 10], [x + d * 22, y + 3]], "#d7ccc8", "#555", 2);
-  }
-  polygon([[x - 17, y - 24], [x + 17, y - 24], [x + 13, y + 14], [x, y + 20], [x - 13, y + 14]], "#fff", "#555", 2);
-  for (const d of [-1, 1]) {
-    circle(x + d * 8, y - 8, 5, "#fdd835", "#000", 1.5);
-    ctx.fillStyle = "#000"; ctx.fillRect(x + d * 8 - 1, y - 12, 2, 8);
-  }
-  ctx.beginPath(); ctx.ellipse(x, y + 9, 10, 7, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "#f8bbd0"; ctx.fill(); ctx.strokeStyle = "#555"; ctx.lineWidth = 1.5; ctx.stroke();
-  circle(x - 3, y + 8, 1.5, "#000"); circle(x + 3, y + 8, 1.5, "#000");
-  polygon([[x - 4, y + 18], [x + 4, y + 18], [x, y + 30]], "#eee", "#555", 1.5);
-}
+const TIGER_R = 36;
+const GOAT_R = 28;
+
+function drawTiger(x, y) { drawToken(imgTiger, x, y, TIGER_R); }
+function drawGoat(x, y) { drawToken(imgGoat, x, y, GOAT_R); }
 
 const xy = (r, c) => [MARGIN + c * CELL, MARGIN + r * CELL];
 
@@ -272,7 +259,7 @@ function draw() {
     if (p === ".") circle(x, y, 5, "#5a3b1a");
     else if (p === "T") drawTiger(x, y);
     else drawGoat(x, y);
-    if (same(selected, [r, c])) circle(x, y, 38, null, "#2196f3", 4);
+    if (same(selected, [r, c])) circle(x, y, (p === "T" ? TIGER_R : GOAT_R) + 8, null, "#2196f3", 4);
   }
   let msg;
   if (over) msg = over === "T" ? "🐯 Tigers win!" : "🐐 Goats win!";
