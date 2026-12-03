@@ -300,14 +300,21 @@ function afterMove() {
   }, 80);
 }
 
+function sameMove(a, b) {
+  const fa = a.from === null || a.from === undefined;
+  const fb = b.from === null || b.from === undefined;
+  if (fa !== fb) return false;
+  if (!fa && !same(a.from, b.from)) return false;
+  return same(a.to, b.to);
+}
+
 function setupConn(conn) {
   conn.on("data", d => {
-    if (!d || d.type !== "move" || winner(state)) return;
+    if (!d || d.type !== "move" || !d.move || winner(state)) return;
     if (state.turn === human) return;
-    const legal = getMoves(state).find(m =>
-      same(m.from, d.move.from) && same(m.to, d.move.to) &&
-      (m.from === null) === (d.move.from === null));
+    const legal = getMoves(state).find(m => sameMove(m, d.move));
     if (legal) play(legal, true);
+    else console.log("Rejected move", d.move, state);
   });
   conn.on("close", () => setNet("Opponent disconnected."));
 }
