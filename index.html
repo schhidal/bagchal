@@ -44,6 +44,7 @@
   <button onclick="resetClockBtn()">↺ Reset</button>
 </div>
 <div id="status"></div>
+<div><button id="againBtn" style="display:none;font-size:18px;padding:10px 20px;background:#4caf50;" onclick="restart()">🔄 Start new game</button></div>
   <label style="margin-left:8px;color:#e0cfa8;font-size:14px;cursor:pointer;">
     <input type="checkbox" id="showClocks" checked> Show clocks
   </label>
@@ -292,9 +293,17 @@ function newGame(h, net) {
   busy = false;
   ended = false;
   hideWin();
+    document.getElementById("againBtn").style.display = "none";
   resetClocks();
   draw();
   afterMove();
+}
+function restart() {
+  const h = human;
+  newGame(h, netMode);
+  if (netMode && online && online.conn && online.conn.open) {
+    online.conn.send({ type: "restart" });
+  }
 }
 
 function play(m, fromNet) {
@@ -348,12 +357,21 @@ function hostGame() {
   peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
   peer.on("connection", conn => {
     online.conn = conn;
-    setupConn(conn);
-    conn.on("open", () => { newGame("G", true); setNet("Connected. You are Goats."); });
   });
   peer.on("error", e => setNet("Error: " + e.type));
 }
-
+function setupConn(conn) {
+  conn.on("data", d => {
+    if (!d) return;
+    if (d.type === "restart") { newGame(human, true); return; }
+    if (d.type !== "move" || !d.move || winner(state)) return;
+    if (state.turn === human) return;
+    const legal = getMoves(state).find(m => sameMove(m, d.move));
+    if (legal) play(legal, true);
+    else console.log("Rejected move", d.move, state);
+  });
+  conn.on("close", () => setNet("Opponent disconnected."));
+}
 function joinGame() {
   const code = document.getElementById("code").value.trim().toUpperCase();
   if (code.length < 3) { setNet("Enter the room code first."); return; }
@@ -455,7 +473,11 @@ sizeFx();
 
 function checkEnd() {
   const w = winner(state);
-  if (w && !ended) { ended = true; celebrate(w); }
+  if (w && !ended) {
+    ended = true;
+    celebrate(w);
+    document.getElementById("againBtn").style.display = "inline-block";
+  }
 }
 
 function celebrate(w) {
