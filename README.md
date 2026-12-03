@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-=======
-
->>>>>>> 0177e2d (Add browser version and update README)
 # bagchal
 
 # Baghchal (Tigers and Goats)
@@ -21,14 +17,4 @@ A Python/Tkinter version of Nepal's traditional board game Bagh-chal, with a min
 sudo apt install python3-tk
 python3 baghchal.py
 ```
-<<<<<<< HEAD
-=======
 
->>>>>>> 14402dc (Initial commit: Baghchal game with AI)
->>>>>>>
->>>>>>
->>>>>
->>>>
->>>
->>
->>>>>>> 0177e2d (Add browser version and update README)
