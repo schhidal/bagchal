@@ -478,12 +478,25 @@ function sizeFx() { fx.width = window.innerWidth; fx.height = window.innerHeight
 window.addEventListener("resize", sizeFx);
 sizeFx();
 
+function announce(w) {
+  if (!soundOn || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(w === "T" ? "Congratulations! Tiger wins!" : "Congratulations! Goats win!");
+  u.lang = "en-US";
+  u.rate = 0.95;
+  u.pitch = 1.1;
+  u.volume = vol;
+  setTimeout(() => speechSynthesis.speak(u), 1200);
+}
+
 function checkEnd() {
   const w = winner(state);
   if (w && !ended) {
     ended = true;
     celebrate(w);
     sfxEnd(w);
+        sfxEnd(w);
+    announce(w);
     document.getElementById("againBtn").style.display = "inline-block";
   }
 }
