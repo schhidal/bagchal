@@ -1,6 +1,5 @@
-<<<<<<< HEAD
 # bagchal
-=======
+
 # Baghchal (Tigers and Goats)
 
 A Python/Tkinter version of Nepal's traditional board game Bagh-chal, with a minimax AI opponent and a two-player mode.
@@ -16,4 +15,3 @@ A Python/Tkinter version of Nepal's traditional board game Bagh-chal, with a min
 sudo apt install python3-tk
 python3 baghchal.py
 ```
->>>>>>> 14402dc (Initial commit: Baghchal game with AI)
