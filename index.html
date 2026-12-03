@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baghchal - Tigers and Goats</title>
@@ -36,6 +37,12 @@
   Tigers step to a neighbouring point or jump over a goat into an empty point to capture it.
   Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
 </div>
+<div>
+  <button onclick="hostGame()">Host online game</button>
+  <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:100px;border-radius:6px;border:0;text-transform:uppercase">
+  <button onclick="joinGame()">Join</button>
+</div>
+<div id="net" style="min-height:22px;color:#e0cfa8"></div>
 
 <script>
 const N = 5, CELL = 110, MARGIN = 60;
@@ -248,11 +255,21 @@ function draw() {
 }
 
 /* ---------- Game flow ---------- */
-let state, human, selected, busy;
+let state, human, selected, busy, netMode = false, online = null;
 
 function isHumanTurn() { return human === null || human === state.turn; }
 
-function newGame(h) {
+function setNet(t) { document.getElementById("net").textContent = t; }
+
+function closeOnline() {
+  if (online) { try { online.peer.destroy(); } catch (e) {} online = null; }
+  netMode = false;
+  setNet("");
+}
+
+function newGame(h, net) {
+  if (!net) closeOnline();
+  netMode = !!net;
   state = newState();
   human = h;
   selected = null;
@@ -261,15 +278,18 @@ function newGame(h) {
   afterMove();
 }
 
-function play(m) {
+function play(m, fromNet) {
   state = applyMove(state, m);
   selected = null;
   draw();
+  if (netMode && !fromNet && online && online.conn && online.conn.open) {
+    online.conn.send({type: "move", move: m});
+  }
   afterMove();
 }
 
 function afterMove() {
-  if (winner(state) || isHumanTurn()) return;
+  if (winner(state) || isHumanTurn() || netMode) return;
   busy = true;
   statusEl.textContent = "Computer is thinking...";
   setTimeout(() => {
@@ -278,6 +298,49 @@ function afterMove() {
     busy = false;
     if (m) play(m);
   }, 80);
+}
+
+function setupConn(conn) {
+  conn.on("data", d => {
+    if (!d || d.type !== "move" || winner(state)) return;
+    if (state.turn === human) return;
+    const legal = getMoves(state).find(m =>
+      same(m.from, d.move.from) && same(m.to, d.move.to) &&
+      (m.from === null) === (d.move.from === null));
+    if (legal) play(legal, true);
+  });
+  conn.on("close", () => setNet("Opponent disconnected."));
+}
+
+function hostGame() {
+  closeOnline();
+  const code = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const peer = new Peer("baghchal-" + code);
+  online = { peer, conn: null };
+  setNet("Creating room...");
+  peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
+  peer.on("connection", conn => {
+    online.conn = conn;
+    setupConn(conn);
+    conn.on("open", () => { newGame("G", true); setNet("Connected. You are Goats."); });
+  });
+  peer.on("error", e => setNet("Error: " + e.type));
+}
+
+function joinGame() {
+  const code = document.getElementById("code").value.trim().toUpperCase();
+  if (code.length < 3) { setNet("Enter the room code first."); return; }
+  closeOnline();
+  const peer = new Peer();
+  online = { peer, conn: null };
+  setNet("Connecting...");
+  peer.on("open", () => {
+    const conn = peer.connect("baghchal-" + code, { reliable: true });
+    online.conn = conn;
+    setupConn(conn);
+    conn.on("open", () => { newGame("T", true); setNet("Connected. You are Tigers."); });
+  });
+  peer.on("error", e => setNet("Error: " + e.type + " (check the code)"));
 }
 
 canvas.addEventListener("pointerdown", e => {
