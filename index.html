@@ -41,6 +41,9 @@
   <span id="clkAll">⏱ Total 00:00</span>
 </div>
 <div id="status"></div>
+  <label style="margin-left:8px;color:#e0cfa8;font-size:14px;cursor:pointer;">
+    <input type="checkbox" id="showClocks" checked> Show clocks
+  </label>
 <div>
   <button onclick="newGame('G')">Play Goats vs AI</button>
   <button onclick="newGame('T')">Play Tigers vs AI</button>
@@ -57,7 +60,7 @@
   Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
 </div>
 <div class="tip">
-  <p>Enjoying the game? A tip is welcome! ☕</p>
+  <p>Enjoying the game? "Optional tip to support this free game"  ☕</p>
   <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener">Tip via PayPal</a>
 </div>
 <div>
@@ -491,7 +494,15 @@ function hideWin() {
   const b = document.getElementById("banner");
   if (b) b.className = "";
 }
-
+/* ---------- Optional clocks ---------- */
+const clkBox = document.getElementById("showClocks");
+function applyClocks() {
+  document.getElementById("clocks").style.display = clkBox.checked ? "flex" : "none";
+  localStorage.setItem("showClocks", clkBox.checked ? "1" : "0");
+}
+clkBox.checked = localStorage.getItem("showClocks") !== "0";
+clkBox.addEventListener("change", applyClocks);
+applyClocks();
 newGame("G");
 </script>
 </body>
