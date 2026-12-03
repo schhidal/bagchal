@@ -592,25 +592,16 @@ function sfxEnd(w) {
   }
 }
 
-const MELODY = [262, 294, 330, 392, 330, 294, 262, 196, 220, 262, 294, 330, 294, 262, 220, 196];
-let musicTimer = null, musicStep = 0, nextNoteTime = 0;
+const bgm = new Audio("peacefulMusic.mp3");
+bgm.loop = true;
+bgm.preload = "auto";
 
 function startMusic() {
-  if (!AC || musicTimer) return;
-  nextNoteTime = AC.currentTime + 0.1;
-  musicTimer = setInterval(() => {
-    while (nextNoteTime < AC.currentTime + 0.5) {
-      const f = MELODY[musicStep % MELODY.length];
-      const off = nextNoteTime - AC.currentTime;
-      tone(f, off, 0.9, "sine", 0.5, musicGain);
-      if (musicStep % 4 === 0) tone(f / 2, off, 1.8, "triangle", 0.35, musicGain);
-      nextNoteTime += 0.45;
-      musicStep++;
-    }
-  }, 100);
+  bgm.volume = vol * 0.6;
+  bgm.play().catch(() => {});
 }
 
-function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
+function stopMusic() { bgm.pause(); }
 
 const sndBox = document.getElementById("sndBox");
 const musBox = document.getElementById("musBox");
@@ -633,6 +624,7 @@ volBox.addEventListener("input", () => {
   vol = volBox.value / 100;
   localStorage.setItem("vol", vol);
   if (master) master.gain.value = vol;
+  bgm.volume = vol * 0.6;
 });
 
 newGame("G");
