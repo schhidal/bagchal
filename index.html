@@ -49,6 +49,12 @@
   <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="sndBox"> 🔊 Sound effects</label>
   <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="musBox"> 🎵 Music</label>
   <label style="margin:0 8px;">Volume <input type="range" id="volBox" min="0" max="100" value="50" style="vertical-align:middle;"></label>
+    <label style="margin:0 8px;">Track
+    <select id="trackBox">
+      <option value="peacefulMusic.mp3">Peaceful</option>
+      <option value="LiberationMusic.mp3">Liberation</option>
+    </select>
+  </label>
 </div>
   <label style="margin-left:8px;color:#e0cfa8;font-size:14px;cursor:pointer;">
     <input type="checkbox" id="showClocks" checked> Show clocks
@@ -605,9 +611,18 @@ function sfxEnd(w) {
   }
 }
 
-const bgm = new Audio("peacefulMusic.mp3");
+const bgm = new Audio();
 bgm.loop = true;
-bgm.preload = "auto";
+const trackBox = document.getElementById("trackBox");
+const savedTrack = localStorage.getItem("track");
+if (savedTrack && [...trackBox.options].some(o => o.value === savedTrack)) trackBox.value = savedTrack;
+bgm.src = trackBox.value;
+
+trackBox.addEventListener("change", () => {
+  localStorage.setItem("track", trackBox.value);
+  bgm.src = trackBox.value;
+  if (musicOn) startMusic();
+});
 
 function startMusic() {
   bgm.volume = vol * 0.6;
