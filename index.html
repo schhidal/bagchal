@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baghchal - Tigers and Goats</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#2b1d0e; color:#fff; text-align:center; margin:0; padding:12px; }
+  h1 { margin:8px 0 2px; }
+  p.sub { margin:0 0 10px; color:#e0cfa8; }
+  canvas { background:#f3e2b3; border-radius:12px; max-width:100%; touch-action:manipulation; }
+  #status { margin:10px 0; font-size:17px; min-height:24px; }
+  button, select { font-size:15px; padding:8px 12px; margin:3px; border-radius:6px; border:0; cursor:pointer; }
+  button { background:#e67e22; color:#fff; }
+  button:hover { background:#d35400; }
+  .rules { max-width:560px; margin:14px auto; text-align:left; color:#e0cfa8; font-size:14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<h1>Baghchal (बाघचाल)</h1>
+<p class="sub">The tiger and goat game of Nepal</p>
+<canvas id="board" width="560" height="560"></canvas>
+<div id="status"></div>
+<div>
+  <button onclick="newGame('G')">Play Goats vs AI</button>
+  <button onclick="newGame('T')">Play Tigers vs AI</button>
+  <button onclick="newGame(null)">2 Players</button>
+  <select id="level">
+    <option value="2">Easy</option>
+    <option value="3" selected>Medium</option>
+    <option value="4">Hard</option>
+  </select>
+</div>
+<div class="rules">
+  <b>Rules:</b> 4 tigers vs 20 goats on a 5×5 board. Goats are placed one per turn, then they move along the lines.
+  Tigers step to a neighbouring point or jump over a goat into an empty point to capture it.
+  Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
+</div>
+
+<script>
+const N = 5, CELL = 110, MARGIN = 60;
+const ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
+const DIAG = [[1,1],[1,-1],[-1,1],[-1,-1]];
+const canvas = document.getElementById("board");
+const ctx = canvas.getContext("2d");
+const statusEl = document.getElementById("status");
+
+const inb = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+const dirs = (r, c) => (r + c) % 2 === 0 ? ORTH.concat(DIAG) : ORTH;
+const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+function newState() {
+  const board = Array.from({length: N}, () => Array(N).fill("."));
+  [[0,0],[0,4],[4,0],[4,4]].forEach(([r,c]) => board[r][c] = "T");
+  return { board, hand: 20, captured: 0, turn: "G" };
+}
+
+function copyState(s) {
+  return { board: s.board.map(r => r.slice()), hand: s.hand, captured: s.captured, turn: s.turn };
+}
+
+function getMoves(s) {
+  const res = [];
+  if (s.turn === "G") {
+    if (s.hand > 0) {
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+        if (s.board[r][c] === ".") res.push({from: null, to: [r, c]});
+    } else {
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+        if (s.board[r][c] === "G")
+          for (const [dr, dc] of dirs(r, c)) {
+            const nr = r + dr, nc = c + dc;
+            if (inb(nr, nc) && s.board[nr][nc] === ".") res.push({from: [r, c], to: [nr, nc]});
+          }
+    }
+  } else {
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++)
+      if (s.board[r][c] === "T")
+        for (const [dr, dc] of dirs(r, c)) {
+          const nr = r + dr, nc = c + dc;
+          if (!inb(nr, nc)) continue;
+          if (s.board[nr][nc] === ".") res.push({from: [r, c], to: [nr, nc]});
+          else if (s.board[nr][nc] === "G") {
+            const jr = nr + dr, jc = nc + dc;
+            if (inb(jr, jc) && s.board[jr][jc] === ".") res.push({from: [r, c], to: [jr, jc]});
+          }
+        }
+  }
+  return res;
+}
+
+function applyMove(s, m) {
+  const n = copyState(s);
+  const [tr, tc] = m.to;
+  if (n.turn === "G") {
+    if (m.from === null) { n.board[tr][tc] = "G"; n.hand--; }
+    else { n.board[m.from[0]][m.from[1]] = "."; n.board[tr][tc] = "G"; }
+  } else {
+    const [fr, fc] = m.from;
+    n.board[fr][fc] = ".";
+    n.board[tr][tc] = "T";
+    if (Math.abs(tr - fr) === 2 || Math.abs(tc - fc) === 2) {
+      n.board[(tr + fr) / 2][(tc + fc) / 2] = ".";
+      n.captured++;
+    }
+  }
+  n.turn = n.turn === "G" ? "T" : "G";
+  return n;
+}
+
+function winner(s) {
+  if (s.captured >= 5) return "T";
+  if (getMoves(s).length === 0) return s.turn === "T" ? "G" : "T";
+  return null;
+}
+
+function evaluate(s) {
+  const w = winner(s);
+  if (w === "G") return 10000;
+  if (w === "T") return -10000;
+  const s2 = copyState(s); s2.turn = "T";
+  return -s.captured * 100 - getMoves(s2).length * 3 + Math.random();
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function minimax(s, depth, alpha, beta) {
+  if (depth === 0 || winner(s)) return [evaluate(s), null];
+  const moves = shuffle(getMoves(s));
+  let bestMove = null, best;
+  if (s.turn === "G") {
+    best = -Infinity;
+    for (const m of moves) {
+      const [v] = minimax(applyMove(s, m), depth - 1, alpha, beta);
+      if (v > best) { best = v; bestMove = m; }
+      alpha = Math.max(alpha, best);
+      if (alpha >= beta) break;
+    }
+  } else {
+    best = Infinity;
+    for (const m of moves) {
+      const [v] = minimax(applyMove(s, m), depth - 1, alpha, beta);
+      if (v < best) { best = v; bestMove = m; }
+      beta = Math.min(beta, best);
+      if (alpha >= beta) break;
+    }
+  }
+  return [best, bestMove];
+}
+
+/* ---------- Drawing ---------- */
+function circle(x, y, r, fill, stroke, lw) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+
+function line(x1, y1, x2, y2, color, lw) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.stroke();
+}
+
+function polygon(pts, fill, stroke, lw) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+
+function drawTiger(x, y) {
+  circle(x - 20, y - 24, 9, "#e67e22", "#000", 2);
+  circle(x + 20, y - 24, 9, "#e67e22", "#000", 2);
+  circle(x, y, 28, "#f39c12", "#000", 2);
+  ctx.beginPath(); ctx.ellipse(x, y + 10, 18, 12, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff3d6"; ctx.fill();
+  for (const d of [-1, 1]) {
+    line(x + d * 28, y - 8, x + d * 17, y - 6, "#000", 3);
+    line(x + d * 28, y + 2, x + d * 18, y + 2, "#000", 3);
+    line(x + d * 6, y - 27, x + d * 8, y - 16, "#000", 3);
+    circle(x + d * 11, y - 5, 5, "#2ecc71", "#000", 1.5);
+    circle(x + d * 11, y - 5, 2, "#000");
+  }
+  line(x, y - 27, x, y - 15, "#000", 3);
+  polygon([[x - 6, y + 3], [x + 6, y + 3], [x, y + 11]], "#c0392b", "#000", 1.5);
+  line(x, y + 11, x, y + 16, "#000", 2);
+  line(x, y + 16, x - 7, y + 19, "#000", 2);
+  line(x, y + 16, x + 7, y + 19, "#000", 2);
+}
+
+function drawGoat(x, y) {
+  for (const d of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(x + d * 20, y - 22, 14, d === 1 ? Math.PI : 0, d === 1 ? Math.PI * 1.9 : Math.PI * 0.9 + Math.PI, d !== 1);
+    ctx.strokeStyle = "#7f6a4d"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+    polygon([[x + d * 18, y - 8], [x + d * 38, y - 10], [x + d * 22, y + 3]], "#d7ccc8", "#555", 2);
+  }
+  polygon([[x - 17, y - 24], [x + 17, y - 24], [x + 13, y + 14], [x, y + 20], [x - 13, y + 14]], "#fff", "#555", 2);
+  for (const d of [-1, 1]) {
+    circle(x + d * 8, y - 8, 5, "#fdd835", "#000", 1.5);
+    ctx.fillStyle = "#000"; ctx.fillRect(x + d * 8 - 1, y - 12, 2, 8);
+  }
+  ctx.beginPath(); ctx.ellipse(x, y + 9, 10, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#f8bbd0"; ctx.fill(); ctx.strokeStyle = "#555"; ctx.lineWidth = 1.5; ctx.stroke();
+  circle(x - 3, y + 8, 1.5, "#000"); circle(x + 3, y + 8, 1.5, "#000");
+  polygon([[x - 4, y + 18], [x + 4, y + 18], [x, y + 30]], "#eee", "#555", 1.5);
+}
+
+const xy = (r, c) => [MARGIN + c * CELL, MARGIN + r *
