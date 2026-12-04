@@ -404,6 +404,7 @@ function setupConn(o, conn) {
   o.conn = conn;
   conn.on("open", () => {
     o.lastSeen = Date.now();
+    o.wasConnected = true;
     if (o.host) {
       if (!o.started) { o.started = true; newGame("G", true); }
       else { human = "G"; netMode = true; }
@@ -492,7 +493,7 @@ function reconnectGuest(o) {
   setupConn(o, p.connect(PREFIX + o.code, { reliable: true }));
   setTimeout(() => {
     if (!o.leaving && online === o && !(o.conn && o.conn.open)) reconnectGuest(o);
-  }, 5000);
+  }, 15000);
 }
 
 function joinGame() {
@@ -524,7 +525,7 @@ document.addEventListener("visibilitychange", () => {
   const o = online;
   if (document.hidden || !o || o.leaving) return;
   if (o.peer.disconnected && !o.peer.destroyed) o.peer.reconnect();
-  if (!o.host && !(o.conn && o.conn.open)) reconnectGuest(o);
+  if (!o.host && !o.conn && o.wasConnected) reconnectGuest(o);
 });
 
 canvas.addEventListener("pointerdown", e => {
