@@ -8,6 +8,9 @@ Nepal's traditional strategy board game Bagh-chal, playable in the browser.
 - Play against the computer as Goats or Tigers (Easy, Medium, Hard)
 - Two players on one screen
 - Online two-player mode with a room code (peer-to-peer, no account needed)
+- On/Off Sound effects
+- Play Background Music
+- Use clocks (hide/show, auto-start, pause, stop)
 
 ## Rules
 - 5x5 board, 4 tigers vs 20 goats.
@@ -30,3 +33,6 @@ To run the desktop version:
 
 ## License
 MIT
+
+Copyright and Royalty Free Music from pixabay.com/music/ 
+www.youtube.com/@MyLiberationMusic Music by: My Liberation Music  
