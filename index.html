@@ -26,11 +26,11 @@
 
   .rules { max-width:600px; margin:16px auto; text-align:left; color:#e0cfa8; font-size:15px; line-height:1.6; padding:0 6px; }
 
-  .tip { max-width:520px; margin:24px auto; padding:18px 16px; background:#fff8e6; color:#2b1d0e; border-radius:14px; box-shadow:0 4px 14px rgba(0,0,0,.4); }
-  .tip h3 { margin:0 0 6px; font-size:20px; color:#2b1d0e; }
-  .tip p { margin:0 0 14px; color:#4a3419; font-size:15px; line-height:1.5; }
-  a.paypal { display:inline-block; background:#ffc439; color:#111; text-decoration:none; font-weight:bold; font-size:17px; padding:12px 26px; border-radius:30px; border:2px solid #d9a521; }
-  a.paypal:hover { background:#f2ba36; }
+    .tip { max-width:460px; margin:14px auto; padding:8px 12px; background:#fff8e6; color:#2b1d0e; border-radius:30px;
+         display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; font-size:14px; }
+  .tip span { color:#4a3419; }
+  a.paypal { background:#0070ba; color:#fff; text-decoration:none; font-weight:bold; font-size:14px; padding:7px 16px; border-radius:20px; }
+  a.paypal:hover { background:#005ea6; }
 
   #banner { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%) scale(0); font-size:clamp(28px, 9vw, 48px); font-weight:bold; white-space:nowrap;
             background:rgba(0,0,0,.85); padding:20px 32px; border-radius:16px; z-index:60; cursor:pointer; opacity:0; }
@@ -98,9 +98,8 @@
   Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
 </div>
 <div class="tip">
-  <h3>☕ Enjoying the game?</h3>
-  <p>This game is free. If you like it, you can support it with an optional tip. Thank you!</p>
-  <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener">💛 Tip via PayPal</a>
+  <span>☕ Enjoying the game? Support is optional.</span>
+  <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
 </div>
 <div class="row">  <!-- Play Goats / Play Tigers / 2 Players / level -->
 <div class="row">  <!-- Host online game / Room code / Join -->
