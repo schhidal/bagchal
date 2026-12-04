@@ -339,7 +339,14 @@ function afterMove() {
   statusEl.textContent = "Computer is thinking...";
   setTimeout(() => {
     const depth = parseInt(document.getElementById("level").value, 10);
-    const [, m] = minimax(state, depth, -Infinity, Infinity);
+    const mistakeChance = depth === 2 ? 0.5 : depth === 3 ? 0.15 : 0;
+    let m;
+    if (Math.random() < mistakeChance) {
+      const all = getMoves(state);
+      m = all[Math.floor(Math.random() * all.length)];
+    } else {
+      [, m] = minimax(state, depth, -Infinity, Infinity);
+    }
     busy = false;
     if (m) play(m);
   }, 80);
