@@ -385,29 +385,6 @@ function sameMove(a, b) {
   return same(a.to, b.to);
 }
 
-function setupConn(conn) {
-  conn.on("data", d => {
-    if (!d || d.type !== "move" || !d.move || winner(state)) return;
-    if (state.turn === human) return;
-    const legal = getMoves(state).find(m => sameMove(m, d.move));
-    if (legal) play(legal, true);
-    else console.log("Rejected move", d.move, state);
-  });
-  conn.on("close", () => setNet("Opponent disconnected."));
-}
-
-function hostGame() {
-  closeOnline();
-  const code = Math.random().toString(36).slice(2, 7).toUpperCase();
-  const peer = new Peer("baghchal-" + code);
-  online = { peer, conn: null };
-  setNet("Creating room...");
-  peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
-  peer.on("connection", conn => {
-    online.conn = conn;
-  });
-  peer.on("error", e => setNet("Error: " + e.type));
-}
 const PREFIX = "baghchal-";
 
 function sendNet(msg) {
@@ -549,21 +526,6 @@ document.addEventListener("visibilitychange", () => {
   if (o.peer.disconnected && !o.peer.destroyed) o.peer.reconnect();
   if (!o.host && !(o.conn && o.conn.open)) reconnectGuest(o);
 });
-function joinGame() {
-  const code = document.getElementById("code").value.trim().toUpperCase();
-  if (code.length < 3) { setNet("Enter the room code first."); return; }
-  closeOnline();
-  const peer = new Peer();
-  online = { peer, conn: null };
-  setNet("Connecting...");
-  peer.on("open", () => {
-    const conn = peer.connect("baghchal-" + code, { reliable: true });
-    online.conn = conn;
-    setupConn(conn);
-    conn.on("open", () => { newGame("T", true); setNet("Connected. You are Tigers."); });
-  });
-  peer.on("error", e => setNet("Error: " + e.type + " (check the code)"));
-}
 
 canvas.addEventListener("pointerdown", e => {
   if (busy || winner(state) || !isHumanTurn()) return;
