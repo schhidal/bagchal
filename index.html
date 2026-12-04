@@ -67,7 +67,11 @@
   <button onclick="resetClockBtn()">↺ Reset</button>
 </div>
 <div id="status"></div>
-<div><button id="againBtn" style="display:none;font-size:18px;padding:10px 20px;background:#4caf50;" onclick="restart()">🔄 Start new game</button></div>
+<div id="againBtn" style="display:none;margin:8px auto;">
+  <div style="margin-bottom:4px;color:#e0cfa8;">🔄 Rematch - play as:</div>
+  <button onclick="rematch('G')" style="background:#4caf50;font-size:16px;">🐐 Goats</button>
+  <button onclick="rematch('T')" style="background:#4caf50;font-size:16px;">🐯 Tigers</button>
+</div>
 <div id="audio" style="margin:8px;color:#e0cfa8;font-size:14px;">
   <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="sndBox"> 🔊 Sound effects</label>
   <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="musBox"> 🎵 Music</label>
@@ -337,12 +341,13 @@ function newGame(h, net) {
   draw();
   afterMove();
 }
-function restart() {
-  const h = human;
-  newGame(h, netMode);
-  if (netMode && online && online.conn && online.conn.open) {
-    online.conn.send({ type: "restart" });
-  }
+function rematch(side) {
+  if (!netMode && human === null) { newGame(null); return; }
+  if (!netMode) { newGame(side); return; }
+  const o = online;
+  if (o && o.host) o.hostSide = side;
+  newGame(side, true);
+  sendNet({ type: "restart", side: side === "G" ? "T" : "G" });
 }
 
 function play(m, fromNet) {
@@ -399,19 +404,23 @@ function startHeartbeat(o) {
     }
   }, 10000);
 }
+function syncMsg(o) {
+  return { type: "sync", state, side: o.hostSide === "G" ? "T" : "G" };
+}
 
 function setupConn(o, conn) {
   o.conn = conn;
+
   conn.on("open", () => {
     o.lastSeen = Date.now();
     o.wasConnected = true;
     if (o.host) {
-      if (!o.started) { o.started = true; newGame("G", true); }
-      else { human = "G"; netMode = true; }
-      setNet("Friend connected. You are Goats.");
-      conn.send({ type: "sync", state });
+      if (!o.started) { o.started = true; newGame(o.hostSide, true); }
+      else { human = o.hostSide; netMode = true; }
+      setNet("Friend connected. You are " + (o.hostSide === "G" ? "Goats" : "Tigers") + ".");
+      conn.send(syncMsg(o));
     } else {
-      setNet("Connected. You are Tigers.");
+      setNet("Connected. Waiting for the host...");
     }
   });
 
@@ -430,21 +439,31 @@ function setupConn(o, conn) {
       }
       return;
     }
+
     if (d.type === "sync" && !o.host) {
-      state = d.state; human = "T"; netMode = true;
+      state = d.state; human = d.side || "T"; netMode = true;
       selected = null; busy = false;
       ended = !!winner(state);
       document.getElementById("againBtn").style.display = ended ? "inline-block" : "none";
+      setNet("Connected. You are " + (human === "G" ? "Goats" : "Tigers") + ".");
       draw();
       return;
     }
-    if (d.type === "needSync" && o.host) { conn.send({ type: "sync", state }); return; }
-    if (d.type === "restart") { newGame(human, true); return; }
+
+    if (d.type === "needSync" && o.host) { conn.send(syncMsg(o)); return; }
+
+    if (d.type === "restart") {
+      const s = d.side || human;
+      if (o.host) o.hostSide = s;
+      newGame(s, true);
+      setNet("Rematch started. You are " + (s === "G" ? "Goats" : "Tigers") + ".");
+      return;
+    }
 
     if (d.type === "move" && d.move && state && !winner(state)) {
       const legal = state.turn !== human && getMoves(state).find(m => sameMove(m, d.move));
       if (legal) play(legal, true);
-      else if (o.host) conn.send({ type: "sync", state });
+      else if (o.host) conn.send(syncMsg(o));
       else conn.send({ type: "needSync" });
     }
   });
@@ -459,6 +478,7 @@ function setupConn(o, conn) {
       setTimeout(() => reconnectGuest(o), 2000);
     }
   });
+
   conn.on("error", () => {});
 }
 
@@ -466,7 +486,7 @@ function hostGame() {
   closeOnline();
   const code = Math.random().toString(36).slice(2, 7).toUpperCase();
   const peer = new Peer(PREFIX + code);
-  const o = online = { peer, conn: null, host: true, started: false, leaving: false, lastSeen: Date.now(), timer: null };
+  const o = online = { peer, conn: null, host: true, hostSide: "G", started: false, leaving: false, lastSeen: Date.now(), timer: null };
   setNet("Creating room...");
   peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
   peer.on("connection", conn => {
