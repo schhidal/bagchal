@@ -101,13 +101,11 @@
   <span>☕ Enjoying the game? Support is optional.</span>
   <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
 </div>
-<div class="row">  <!-- Play Goats / Play Tigers / 2 Players / level -->
-<div class="row">  <!-- Host online game / Room code / Join -->
-<div class="row" id="audio">  <!-- sound, music, volume, track -->
-<div>
+<div class="row">
   <button onclick="hostGame()">Host online game</button>
-  <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:100px;border-radius:6px;border:0;text-transform:uppercase">
+  <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
   <button onclick="joinGame()">Join</button>
+  <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
 </div>
 <div id="net" style="min-height:22px;color:#e0cfa8"></div>
 
@@ -316,13 +314,17 @@ function isHumanTurn() { return human === null || human === state.turn; }
 function setNet(t) { document.getElementById("net").textContent = t; }
 
 function closeOnline() {
-  if (online) { try { online.peer.destroy(); } catch (e) {} online = null; }
+  if (online) {
+    online.leaving = true;
+    clearInterval(online.timer);
+    try { online.peer.destroy(); } catch (e) {}
+    online = null;
+  }
   netMode = false;
-  setNet("");
 }
 
 function newGame(h, net) {
-  if (!net) closeOnline();
+  if (!net) { closeOnline(); setNet(""); }
   netMode = !!net;
   state = newState();
   human = h;
@@ -406,18 +408,147 @@ function hostGame() {
   });
   peer.on("error", e => setNet("Error: " + e.type));
 }
-function setupConn(conn) {
-  conn.on("data", d => {
-    if (!d) return;
-    if (d.type === "restart") { newGame(human, true); return; }
-    if (d.type !== "move" || !d.move || winner(state)) return;
-    if (state.turn === human) return;
-    const legal = getMoves(state).find(m => sameMove(m, d.move));
-    if (legal) play(legal, true);
-    else console.log("Rejected move", d.move, state);
-  });
-  conn.on("close", () => setNet("Opponent disconnected."));
+const PREFIX = "baghchal-";
+
+function sendNet(msg) {
+  if (online && online.conn && online.conn.open) online.conn.send(msg);
 }
+
+function startHeartbeat(o) {
+  o.timer = setInterval(() => {
+    if (o.conn && o.conn.open) {
+      o.conn.send({ type: "ping" });
+      if (Date.now() - o.lastSeen > 90000) { try { o.conn.close(); } catch (e) {} }
+    }
+  }, 10000);
+}
+
+function setupConn(o, conn) {
+  o.conn = conn;
+  conn.on("open", () => {
+    o.lastSeen = Date.now();
+    if (o.host) {
+      if (!o.started) { o.started = true; newGame("G", true); }
+      else { human = "G"; netMode = true; }
+      setNet("Friend connected. You are Goats.");
+      conn.send({ type: "sync", state });
+    } else {
+      setNet("Connected. You are Tigers.");
+    }
+  });
+
+  conn.on("data", d => {
+    o.lastSeen = Date.now();
+    if (!d || d.type === "ping") return;
+
+    if (d.type === "bye") {
+      if (o.host) {
+        o.conn = null;
+        try { conn.close(); } catch (e) {}
+        setNet("Friend left. Your room is still open for a new player.");
+      } else {
+        closeOnline();
+        setNet("The host left the game.");
+      }
+      return;
+    }
+    if (d.type === "sync" && !o.host) {
+      state = d.state; human = "T"; netMode = true;
+      selected = null; busy = false;
+      ended = !!winner(state);
+      document.getElementById("againBtn").style.display = ended ? "inline-block" : "none";
+      draw();
+      return;
+    }
+    if (d.type === "needSync" && o.host) { conn.send({ type: "sync", state }); return; }
+    if (d.type === "restart") { newGame(human, true); return; }
+
+    if (d.type === "move" && d.move && state && !winner(state)) {
+      const legal = state.turn !== human && getMoves(state).find(m => sameMove(m, d.move));
+      if (legal) play(legal, true);
+      else if (o.host) conn.send({ type: "sync", state });
+      else conn.send({ type: "needSync" });
+    }
+  });
+
+  conn.on("close", () => {
+    if (o.conn !== conn || o.leaving) return;
+    o.conn = null;
+    if (o.host) {
+      setNet("Friend disconnected. Room stays open - they can rejoin with the same code.");
+    } else {
+      setNet("Connection lost. Reconnecting...");
+      setTimeout(() => reconnectGuest(o), 2000);
+    }
+  });
+  conn.on("error", () => {});
+}
+
+function hostGame() {
+  closeOnline();
+  const code = Math.random().toString(36).slice(2, 7).toUpperCase();
+  const peer = new Peer(PREFIX + code);
+  const o = online = { peer, conn: null, host: true, started: false, leaving: false, lastSeen: Date.now(), timer: null };
+  setNet("Creating room...");
+  peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
+  peer.on("connection", conn => {
+    if (o.conn && o.conn !== conn) {
+      const old = o.conn; o.conn = null;
+      try { old.close(); } catch (e) {}
+    }
+    setupConn(o, conn);
+  });
+  peer.on("disconnected", () => { if (!o.leaving && !peer.destroyed) peer.reconnect(); });
+  peer.on("error", e => {
+    if (e.type === "unavailable-id") { hostGame(); return; }
+    setNet("Error: " + e.type);
+  });
+  startHeartbeat(o);
+}
+
+function reconnectGuest(o) {
+  if (o.leaving || online !== o) return;
+  const p = o.peer;
+  if (p.destroyed) { setNet("Connection closed. Press Join again."); return; }
+  if (p.disconnected) p.reconnect();
+  if (o.conn) { const old = o.conn; o.conn = null; try { old.close(); } catch (e) {} }
+  setupConn(o, p.connect(PREFIX + o.code, { reliable: true }));
+  setTimeout(() => {
+    if (!o.leaving && online === o && !(o.conn && o.conn.open)) reconnectGuest(o);
+  }, 5000);
+}
+
+function joinGame() {
+  const code = document.getElementById("code").value.trim().toUpperCase();
+  if (code.length < 3) { setNet("Enter the room code first."); return; }
+  closeOnline();
+  const peer = new Peer();
+  const o = online = { peer, conn: null, host: false, code, leaving: false, lastSeen: Date.now(), timer: null };
+  setNet("Connecting...");
+  peer.on("open", () => setupConn(o, peer.connect(PREFIX + code, { reliable: true })));
+  peer.on("disconnected", () => { if (!o.leaving && !peer.destroyed) peer.reconnect(); });
+  peer.on("error", e => setNet("Error: " + e.type + " (check the code)"));
+  startHeartbeat(o);
+}
+
+function leaveGame() {
+  const o = online;
+  if (!o) { setNet("You are not in an online game."); return; }
+  sendNet({ type: "bye" });
+  o.leaving = true;
+  setTimeout(() => {
+    if (online === o) newGame("G");
+    setNet("You left the online game.");
+  }, 300);
+}
+
+window.addEventListener("beforeunload", () => sendNet({ type: "bye" }));
+document.addEventListener("visibilitychange", () => {
+  const o = online;
+  if (document.hidden || !o || o.leaving) return;
+  if (o.peer.disconnected && !o.peer.destroyed) o.peer.reconnect();
+  if (!o.host && !(o.conn && o.conn.open)) reconnectGuest(o);
+});
 function joinGame() {
   const code = document.getElementById("code").value.trim().toUpperCase();
   if (code.length < 3) { setNet("Enter the room code first."); return; }
@@ -534,7 +665,6 @@ function checkEnd() {
     ended = true;
     celebrate(w);
     sfxEnd(w);
-        sfxEnd(w);
     announce(w);
     document.getElementById("againBtn").style.display = "inline-block";
   }
