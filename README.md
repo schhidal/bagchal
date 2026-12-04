@@ -35,4 +35,5 @@ To run the desktop version:
 MIT
 
 Copyright and Royalty Free Music from pixabay.com/music/ 
-www.youtube.com/@MyLiberationMusic Music by: My Liberation Music  
+https://pixabay.com/music/world-nepal-nepali-himalayan-music-497309/
+https://pixabay.com/music/folk-peaceful-music-605271/
