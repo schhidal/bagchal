@@ -556,14 +556,14 @@ function addSpectator(o, conn) {
   conn.on("error", () => {});
 }
 
-function hostGame() {
+ffunction hostGame() {
   closeOnline();
   const code = Math.random().toString(36).slice(2, 7).toUpperCase();
   const peer = new Peer(PREFIX + code);
-  showChat(o);
-  bindCalls(o);
   const o = online = { peer, conn: null, host: true, hostSide: "G", started: false, leaving: false,
                        lastSeen: Date.now(), timer: null, specs: new Set(), playerToken: null };
+  showChat(o);
+  bindCalls(o);
   setNet("Creating room...");
   peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
   peer.on("connection", conn => {
@@ -611,9 +611,9 @@ function joinGame(asSpectator) {
   const meta = asSpectator === true
     ? { role: "spectator" }
     : { role: "player", token: Math.random().toString(36).slice(2) };
-      showChat(o);
-  bindCalls(o);
   const o = online = { peer, conn: null, host: false, code, meta, leaving: false, lastSeen: Date.now(), timer: null };
+  showChat(o);
+  bindCalls(o);
   setNet(asSpectator === true ? "Joining as spectator..." : "Connecting...");
   peer.on("open", () => setupConn(o, peer.connect(PREFIX + code, { reliable: true, metadata: meta })));
   peer.on("disconnected", () => { if (!o.leaving && !peer.destroyed) peer.reconnect(); });
