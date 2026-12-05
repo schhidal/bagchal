@@ -109,16 +109,21 @@
   <span>☕ Enjoying the game? Support is optional.</span>
   <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
 </div>
-<div class="row">
-  <button onclick="hostGame()">Host online game</button>
-  <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
-  <button onclick="joinGame()">Join</button>
-  <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
-  <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
-  <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+<div id="onlineToggle" style="display:none;">
+  <button id="onlineToggleBtn" onclick="toggleOnline()" style="background:#4a3419;">🌐 Hide online menu</button>
 </div>
-<div id="net" style="min-height:22px;color:#e0cfa8"></div>
-<div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
+<div id="onlinePanel">
+  <div class="row">
+    <button onclick="hostGame()">Host online game</button>
+    <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
+    <button onclick="joinGame()">Join</button>
+    <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
+    <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
+    <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+  </div>
+  <div id="net" style="min-height:22px;color:#e0cfa8"></div>
+  <div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
+</div>
 <div id="chatBox" style="display:none;max-width:420px;margin:10px auto;background:#4a3419;border-radius:10px;padding:8px;text-align:left;">
   <div id="chatLog" style="height:120px;overflow-y:auto;font-size:14px;line-height:1.5;"></div>
   <div style="display:flex;gap:4px;margin-top:6px;">
@@ -338,7 +343,20 @@ let micStream = null, voiceCall = null;
 function isHumanTurn() { return human === null || human === state.turn; }
 
 function setNet(t) { document.getElementById("net").textContent = t; }
+function setOnlinePanel(show) {
+  document.getElementById("onlinePanel").style.display = show ? "block" : "none";
+  document.getElementById("onlineToggleBtn").textContent = show ? "🌐 Hide online menu" : "🌐 Show online menu";
+}
 
+function toggleOnline() {
+  setOnlinePanel(document.getElementById("onlinePanel").style.display === "none");
+}
+
+function autoHidePanel(o) {
+  if (o.panelHidden) return;
+  o.panelHidden = true;
+  setOnlinePanel(false);
+}
 function closeOnline() {
   if (online) {
     online.leaving = true;
@@ -350,6 +368,8 @@ function closeOnline() {
   document.getElementById("watchers").textContent = "";
   stopVoice();
   document.getElementById("chatBox").style.display = "none";
+    setOnlinePanel(true);
+  document.getElementById("onlineToggle").style.display = "none";
 }
 
 function newGame(h, net) {
@@ -451,6 +471,8 @@ function setupConn(o, conn) {
       if (!o.started) { o.started = true; newGame(o.hostSide, true); }
       else { human = o.hostSide; netMode = true; }
       setNet("Friend connected. You are " + (o.hostSide === "G" ? "Goats" : "Tigers") + ".");
+      autoHidePanel(o);
+      conn.send(syncMsg(o));
       conn.send(syncMsg(o));
     } else {
       setNet("Connected. Waiting for the host...");
@@ -487,8 +509,9 @@ function setupConn(o, conn) {
       const over = !!winner(state);
       ended = spec ? (wasOver && over) : over;
       document.getElementById("againBtn").style.display = (!spec && over) ? "inline-block" : "none";
-      setNet(spec ? "👀 You are watching as a spectator."
+          setNet(spec ? "👀 You are watching as a spectator."
                   : "Connected. You are " + (human === "G" ? "Goats" : "Tigers") + ".");
+      autoHidePanel(o);
       draw();
       if (spec) checkEnd();
       return;
@@ -522,7 +545,9 @@ function setupConn(o, conn) {
 
   conn.on("close", () => {
     if (o.conn !== conn || o.leaving) return;
-    o.conn = null;
+        o.conn = null;
+    o.panelHidden = false;
+    setOnlinePanel(true);
     if (o.host) {
       setNet("Friend disconnected. Room stays open - they can rejoin with the same code.");
     } else {
@@ -676,14 +701,26 @@ function showChat(o) {
   document.getElementById("chatBox").style.display = "block";
   document.getElementById("chatLog").textContent = "";
   const spec = o.meta && o.meta.role === "spectator";
-    document.getElementById("micBtn").style.display = spec ? "none" : "inline-block";
-  document.getElementById("camBtn").style.display = spec ? "none" : "inline-block";
+  const disp = spec ? "none" : "inline-block";
+  const m = document.getElementById("micBtn"), c = document.getElementById("camBtn");
+  if (m) m.style.display = disp;
+  if (c) c.style.display = disp;
+  const t = document.getElementById("onlineToggle");
+  if (t) t.style.display = "block";
 }
 
 /* ---------- Voice ---------- */
 function peerTarget(o) {
   if (o.host) return o.conn && o.conn.open ? o.conn.peer : null;
   return PREFIX + o.code;
+}
+function bindCalls(o) {
+  o.peer.on("call", call => {
+    const ok = o.host ? (o.conn && call.peer === o.conn.peer) : call.peer === PREFIX + o.code;
+    if (!ok) { call.close(); return; }
+    call.answer(micStream || undefined);
+    attachCall(call);
+  });
 }
 
 function setVoiceButtons(mode) {
