@@ -53,6 +53,19 @@
     .tip { margin:18px 6px; }
     a.paypal { display:block; font-size:16px; }
   }
+
+@media (min-width: 1240px) {
+  #chatBox {
+    position: fixed;
+    top: 170px;
+    left: calc(50% + 300px);
+    width: 320px !important;
+    max-width: 320px !important;
+    margin: 0 !important;
+    z-index: 40;
+  }
+  #chatLog { height: 320px !important; }
+}
 </style>
 </head>
 <body>
@@ -118,9 +131,11 @@
 <div id="chatBox" style="display:none;max-width:420px;margin:10px auto;background:#4a3419;border-radius:10px;padding:8px;text-align:left;">
   <div id="chatLog" style="height:90px;overflow-y:auto;font-size:14px;line-height:1.5;"></div>
   <div style="display:flex;gap:4px;margin-top:6px;">
-    <input id="chatIn" maxlength="200" placeholder="Type a message..." style="flex:1;font-size:15px;padding:8px;border-radius:6px;border:0;">
-    <button onclick="sendChat()" style="margin:0;">Send</button>
-  </div>
+  <input id="chatIn" maxlength="200" placeholder="Type a message..." style="flex:1;font-size:15px;padding:8px;border-radius:6px;border:0;">
+  <button id="emojiBtn" onclick="toggleEmoji()" style="margin:0;background:#8e6a3b;">😊</button>
+  <button onclick="sendChat()" style="margin:0;">Send</button>
+</div>
+<div id="emojiPanel" style="display:none;margin-top:6px;text-align:center;"></div>
   <div id="videoBox" style="display:none;justify-content:center;gap:6px;margin-top:6px;">
     <video id="remoteVideo" autoplay playsinline style="width:62%;max-width:260px;border-radius:8px;background:#000;"></video>
     <video id="localVideo" autoplay playsinline muted style="width:32%;max-width:120px;border-radius:8px;background:#000;"></video>
@@ -734,6 +749,32 @@ document.getElementById("chatIn").addEventListener("focus", hideMenuOnce);
 document.getElementById("chatIn").addEventListener("keydown", e => {
   if (e.key === "Enter") sendChat();
 });
+
+const EMOJIS = ["😀","😂","🤣","😊","😍","😎","🤔","😮","😢","😡","👍","👎","👏","🙏","💪","🎉","🔥","❤️","💔","🤝","🐯","🐐","🏆","😴"];
+const emojiPanel = document.getElementById("emojiPanel");
+
+EMOJIS.forEach(em => {
+  const b = document.createElement("button");
+  b.textContent = em;
+  b.style.cssText = "font-size:20px;padding:4px 6px;margin:2px;background:#5d4220;";
+  b.addEventListener("pointerdown", ev => ev.preventDefault());
+  b.addEventListener("click", () => addEmoji(em));
+  emojiPanel.appendChild(b);
+});
+
+function addEmoji(em) {
+  const i = document.getElementById("chatIn");
+  const s = i.selectionStart == null ? i.value.length : i.selectionStart;
+  const e = i.selectionEnd == null ? s : i.selectionEnd;
+  i.value = i.value.slice(0, s) + em + i.value.slice(e);
+  const p = s + em.length;
+  i.setSelectionRange(p, p);
+  i.focus();
+}
+
+function toggleEmoji() {
+  emojiPanel.style.display = emojiPanel.style.display === "none" ? "block" : "none";
+}
 
 function showChat(o) {
   document.getElementById("chatBox").style.display = "block";
