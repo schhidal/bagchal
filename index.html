@@ -113,7 +113,7 @@
   <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
   <button onclick="joinGame()">Join</button>
   <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
-  <button id="installBtn" onclick="installApp()" style="display:none;background:#0070ba">📲 Install app</button>
+  <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
 </div>
 <div id="net" style="min-height:22px;color:#e0cfa8"></div>
 
@@ -845,16 +845,30 @@ newGame("G");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 let installEvt = null;
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const installBtn = document.getElementById("installBtn");
+
+if (isStandalone) installBtn.style.display = "none";
+
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   installEvt = e;
-  document.getElementById("installBtn").style.display = "inline-block";
 });
-function installApp() {
-  if (!installEvt) return;
-  installEvt.prompt();
+
+window.addEventListener("appinstalled", () => {
   installEvt = null;
-  document.getElementById("installBtn").style.display = "none";
+  localStorage.setItem("installed", "1");
+});
+
+function installApp() {
+  if (installEvt) {
+    installEvt.prompt();
+    installEvt = null;
+  } else if (localStorage.getItem("installed") === "1") {
+    alert("Baghchal is already installed. Open it from your home screen or app list.");
+  } else {
+    alert("To install: open your browser menu and choose 'Install app' or 'Add to Home screen'.");
+  }
 }
 </script>
 </body>
