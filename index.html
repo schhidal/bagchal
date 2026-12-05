@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b1d0e">
+<link rel="apple-touch-icon" href="icon-192.png">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -110,6 +113,7 @@
   <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
   <button onclick="joinGame()">Join</button>
   <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
+  <button id="installBtn" onclick="installApp()" style="display:none;background:#0070ba">📲 Install app</button>
 </div>
 <div id="net" style="min-height:22px;color:#e0cfa8"></div>
 
@@ -837,6 +841,21 @@ volBox.addEventListener("input", () => {
 });
 
 newGame("G");
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  installEvt = e;
+  document.getElementById("installBtn").style.display = "inline-block";
+});
+function installApp() {
+  if (!installEvt) return;
+  installEvt.prompt();
+  installEvt = null;
+  document.getElementById("installBtn").style.display = "none";
+}
 </script>
 </body>
 </html>
