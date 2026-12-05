@@ -364,7 +364,7 @@ function rematch(side) {
 }
 
 function resetGame() {
-  if (human === "S") return;function resetGame() {
+  if (human === "S") return;
   if (!confirm("Reset the game and start over?")) return;
   if (!netMode) { newGame(human); return; }
   newGame(human, true);
@@ -420,14 +420,7 @@ function sendNet(msg) {
   if (online && online.conn && online.conn.open) online.conn.send(msg);
 }
 
-function startHeartbeat(o) {
-  o.timer = setInterval(() => {
-    if (o.conn && o.conn.open) {
-      o.conn.send({ type: "ping" });
-      if (Date.now() - o.lastSeen > 90000) { try { o.conn.close(); } catch (e) {} }
-    }
-  }, 10000);
-}
+
 function syncMsg(o) {
   return { type: "sync", state, side: o.hostSide === "G" ? "T" : "G" };
 }
@@ -733,7 +726,7 @@ function checkEnd() {
     if (human !== "S") document.getElementById("againBtn").style.display = "inline-block";
   }
 }
-}
+
 function launchRocket() {
   rockets.push({
     x: fx.width * (0.15 + Math.random() * 0.7),
