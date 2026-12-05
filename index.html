@@ -108,6 +108,10 @@
   <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
 </div>
 
+<div id="installBar" style="margin:6px auto;">
+  <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+</div>
+
 <div id="net" style="min-height:22px;color:#e0cfa8"></div>
 <div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
 
@@ -132,7 +136,6 @@
     <button id="rulesBtn" onclick="toggleRules()" style="background:#2c3e50;">📖 Rules</button>
     <button id="clockBtn" onclick="toggleClocks()" style="background:#4a3419;">⏱ Clock</button>
     <button id="soundBtn" onclick="toggleSound()" style="background:#4a3419;">🔊 Sound</button>
-    <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
   </div>
 
   <div class="rules" id="rulesBox" style="display:none;">
@@ -1133,13 +1136,11 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
 let installEvt = null;
 const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-const installBtn = document.getElementById("installBtn");
-
-if (isStandalone) installBtn.style.display = "none";
 
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   installEvt = e;
+  localStorage.removeItem("installed");
 });
 
 window.addEventListener("appinstalled", () => {
@@ -1148,7 +1149,9 @@ window.addEventListener("appinstalled", () => {
 });
 
 function installApp() {
-  if (installEvt) {
+  if (isStandalone) {
+    alert("You are already using the installed app.");
+  } else if (installEvt) {
     installEvt.prompt();
     installEvt = null;
   } else if (localStorage.getItem("installed") === "1") {
