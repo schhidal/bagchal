@@ -556,7 +556,7 @@ function addSpectator(o, conn) {
   conn.on("error", () => {});
 }
 
-ffunction hostGame() {
+function hostGame() {
   closeOnline();
   const code = Math.random().toString(36).slice(2, 7).toUpperCase();
   const peer = new Peer(PREFIX + code);
