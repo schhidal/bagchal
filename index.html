@@ -79,6 +79,17 @@
 <div id="menuBar">
   <button id="menuToggleBtn" onclick="toggleMenu()" style="background:#4a3419;">☰ Show menu</button>
   <button onclick="resetGame()" style="background:#8e44ad">🔁 Reset game</button>
+  <button id="onlineBtn" onclick="toggleOnline()" style="background:#2980b9;">🌐 Online Game</button>
+</div>
+
+<div id="onlinePanel" style="display:none;">
+  <div class="row">
+    <button onclick="hostGame()">Host online game</button>
+    <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
+    <button onclick="joinGame()">Join</button>
+    <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
+    <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
+  </div>
 </div>
 
 <div id="playBar">
@@ -119,7 +130,6 @@
 <div id="menuPanel" style="display:none;">
   <div class="row">
     <button id="rulesBtn" onclick="toggleRules()" style="background:#2c3e50;">📖 Rules</button>
-    <button id="onlineBtn" onclick="toggleOnline()" style="background:#2980b9;">🌐 Online Game</button>
     <button id="clockBtn" onclick="toggleClocks()" style="background:#4a3419;">⏱ Clock</button>
     <button id="soundBtn" onclick="toggleSound()" style="background:#4a3419;">🔊 Sound</button>
     <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
@@ -129,16 +139,6 @@
     <b>Rules:</b> 4 tigers vs 20 goats on a 5×5 board. Goats are placed one per turn, then they move along the lines.
     Tigers step to a neighbouring point or jump over a goat into an empty point to capture it.
     Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
-  </div>
-
-  <div id="onlinePanel" style="display:none;">
-    <div class="row">
-      <button onclick="hostGame()">Host online game</button>
-      <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
-      <button onclick="joinGame()">Join</button>
-      <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
-      <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
-    </div>
   </div>
 
   <div id="audio" style="display:none;margin:8px;color:#e0cfa8;font-size:14px;">
@@ -619,7 +619,6 @@ function addSpectator(o, conn) {
 }
 
 function hostGame() {
-  showMenu();
   setOnlinePanel(false);
   closeOnline();
   const code = Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -670,7 +669,6 @@ function reconnectGuest(o) {
 function joinGame(asSpectator) {
   const code = document.getElementById("code").value.trim().toUpperCase();
   if (code.length < 3) { setNet("Enter the room code first."); return; }
-   showMenu();
    setOnlinePanel(false);
   closeOnline();
   const peer = new Peer();
