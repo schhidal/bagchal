@@ -73,7 +73,6 @@ body { top:0 !important; }
   a.paypal { background:#0070ba; color:#fff; text-decoration:none; font-weight:bold; font-size:14px; padding:7px 16px; border-radius:20px; }
   a.paypal:hover { background:#005ea6; }
  
-
   #banner { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%) scale(0); font-size:clamp(28px, 9vw, 48px); font-weight:bold; white-space:nowrap;
             background:rgba(0,0,0,.85); padding:20px 32px; border-radius:16px; z-index:60; cursor:pointer; opacity:0; }
   #banner.show { animation:zoomGlow 4.5s ease-in-out forwards; opacity:1; }
@@ -318,6 +317,12 @@ body { top:0 !important; }
     <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
   </div>
   <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+  <div style="width:100%;font-size:12px;color:#b9a27a;margin-top:6px;">
+  © 2026 Sandip Chhidal · Free to play and share · Code not for reuse without permission
+</div>
+<div style="width:100%;font-size:12px;color:#b9a27a;margin-top:6px;">
+  Made with ❤️ for Prena · © 2026 Sandip Chhidal
+</div>
 </div>
 <button id="chatFab" onclick="toggleChat()" title="Show / hide chat">💬<span id="chatDot"></span></button>
 <script>
@@ -882,6 +887,7 @@ function startHeartbeat(o) {
 }
 /* ---------- Chat ---------- */
 function myLabel() {
+  if (document.body.classList.contains("prena")) return "Prena ❤️";
   if (online.host) return "Host";
   return online.meta && online.meta.role === "spectator" ? "Viewer" : "Player";
 }
@@ -1366,6 +1372,7 @@ volBox.addEventListener("input", () => {
 
 newGame("G");
 menuAutoHidden = true;
+
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
