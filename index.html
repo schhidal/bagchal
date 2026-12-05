@@ -61,11 +61,11 @@
 <h1>Baghchal (बाघचाल)</h1>
 <p class="sub">The tiger and goat game of Nepal</p>
 <canvas id="board" width="560" height="560"></canvas>
-<div id="clocks">
+<div id="clocks" style="display:none;">
   <span id="clkG">🐐 Goats 00:00</span>
   <span id="clkT">🐯 Tigers 00:00</span>
   <span id="clkAll">⏱ Total 00:00</span>
-      <button onclick="startClock()">▶ Start</button>
+  <button onclick="startClock()">▶ Start</button>
   <button onclick="stopClock()">⏹ Stop</button>
   <button onclick="resetClockBtn()">↺ Reset</button>
 </div>
@@ -75,68 +75,82 @@
   <button onclick="rematch('G')" style="background:#4caf50;font-size:16px;">🐐 Goats</button>
   <button onclick="rematch('T')" style="background:#4caf50;font-size:16px;">🐯 Tigers</button>
 </div>
-<div id="audio" style="margin:8px;color:#e0cfa8;font-size:14px;">
-  <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="sndBox"> 🔊 Sound effects</label>
-  <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="musBox"> 🎵 Music</label>
-  <label style="margin:0 8px;">Volume <input type="range" id="volBox" min="0" max="100" value="50" style="vertical-align:middle;"></label>
-    <label style="margin:0 8px;">Track
-    <select id="trackBox">
-      <option value="peacefulMusic.mp3">Peaceful</option>
-      <option value="LiberationMusic.mp3">Liberation</option>
-    </select>
-  </label>
-</div>
-  <label style="margin-left:8px;color:#e0cfa8;font-size:14px;cursor:pointer;">
-    <input type="checkbox" id="showClocks" checked> Show clocks
-  </label>
-<div>
-  <button onclick="newGame('G')">Play Goats vs AI</button>
-  <button onclick="newGame('T')">Play Tigers vs AI</button>
-  <button onclick="newGame(null)">2 Players</button>
+
+<div id="menuBar">
+  <button id="menuToggleBtn" onclick="toggleMenu()" style="background:#4a3419;">☰ Show menu</button>
   <button onclick="resetGame()" style="background:#8e44ad">🔁 Reset game</button>
+</div>
+
+<div id="playBar">
+  <button onclick="startLocal('G')">Play Goats vs AI</button>
+  <button onclick="startLocal('T')">Play Tigers vs AI</button>
+  <button onclick="startLocal(null)">2 Players</button>
   <select id="level">
     <option value="2">Easy</option>
     <option value="3" selected>Medium</option>
     <option value="4">Hard</option>
   </select>
 </div>
-<div class="rules">
-  <b>Rules:</b> 4 tigers vs 20 goats on a 5×5 board. Goats are placed one per turn, then they move along the lines.
-  Tigers step to a neighbouring point or jump over a goat into an empty point to capture it.
-  Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
-</div>
+
 <div class="tip">
   <span>☕ Enjoying the game? Support is optional.</span>
   <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
 </div>
-<div id="onlineToggle" style="display:none;">
-  <button id="onlineToggleBtn" onclick="toggleOnline()" style="background:#4a3419;">🌐 Hide online menu</button>
-</div>
-<div id="onlinePanel">
-  <div class="row">
-    <button onclick="hostGame()">Host online game</button>
-    <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
-    <button onclick="joinGame()">Join</button>
-    <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
-    <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
-    <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
-  </div>
-  <div id="net" style="min-height:22px;color:#e0cfa8"></div>
-  <div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
-</div>
+
+<div id="net" style="min-height:22px;color:#e0cfa8"></div>
+<div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
+
 <div id="chatBox" style="display:none;max-width:420px;margin:10px auto;background:#4a3419;border-radius:10px;padding:8px;text-align:left;">
-  <div id="chatLog" style="height:120px;overflow-y:auto;font-size:14px;line-height:1.5;"></div>
+  <div id="chatLog" style="height:90px;overflow-y:auto;font-size:14px;line-height:1.5;"></div>
   <div style="display:flex;gap:4px;margin-top:6px;">
     <input id="chatIn" maxlength="200" placeholder="Type a message..." style="flex:1;font-size:15px;padding:8px;border-radius:6px;border:0;">
     <button onclick="sendChat()" style="margin:0;">Send</button>
   </div>
-    <div id="videoBox" style="display:none;justify-content:center;gap:6px;margin-top:6px;">
+  <div id="videoBox" style="display:none;justify-content:center;gap:6px;margin-top:6px;">
     <video id="remoteVideo" autoplay playsinline style="width:62%;max-width:260px;border-radius:8px;background:#000;"></video>
     <video id="localVideo" autoplay playsinline muted style="width:32%;max-width:120px;border-radius:8px;background:#000;"></video>
   </div>
   <div style="text-align:center;margin-top:4px;">
     <button id="micBtn" onclick="toggleMic(false)" style="background:#16a085;">🎤 Voice off</button>
     <button id="camBtn" onclick="toggleMic(true)" style="background:#2980b9;">📹 Video off</button>
+  </div>
+</div>
+
+<div id="menuPanel" style="display:none;">
+  <div class="row">
+    <button id="rulesBtn" onclick="toggleRules()" style="background:#2c3e50;">📖 Rules</button>
+    <button id="onlineBtn" onclick="toggleOnline()" style="background:#2980b9;">🌐 Online Game</button>
+    <button id="clockBtn" onclick="toggleClocks()" style="background:#4a3419;">⏱ Clock</button>
+    <button id="soundBtn" onclick="toggleSound()" style="background:#4a3419;">🔊 Sound</button>
+    <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+  </div>
+
+  <div class="rules" id="rulesBox" style="display:none;">
+    <b>Rules:</b> 4 tigers vs 20 goats on a 5×5 board. Goats are placed one per turn, then they move along the lines.
+    Tigers step to a neighbouring point or jump over a goat into an empty point to capture it.
+    Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
+  </div>
+
+  <div id="onlinePanel" style="display:none;">
+    <div class="row">
+      <button onclick="hostGame()">Host online game</button>
+      <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
+      <button onclick="joinGame()">Join</button>
+      <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
+      <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
+    </div>
+  </div>
+
+  <div id="audio" style="display:none;margin:8px;color:#e0cfa8;font-size:14px;">
+    <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="sndBox"> 🔊 Sound effects</label>
+    <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="musBox"> 🎵 Music</label>
+    <label style="margin:0 8px;">Volume <input type="range" id="volBox" min="0" max="100" value="50" style="vertical-align:middle;"></label>
+    <label style="margin:0 8px;">Track
+      <select id="trackBox">
+        <option value="peacefulMusic.mp3">Peaceful</option>
+        <option value="LiberationMusic.mp3">Liberation</option>
+      </select>
+    </label>
   </div>
 </div>
 <script>
@@ -343,20 +357,40 @@ let micStream = null, voiceCall = null;
 function isHumanTurn() { return human === null || human === state.turn; }
 
 function setNet(t) { document.getElementById("net").textContent = t; }
+let menuAutoHidden = false;
+
+function setMenu(show) {
+  document.getElementById("menuPanel").style.display = show ? "block" : "none";
+  document.getElementById("menuToggleBtn").textContent = show ? "☰ Hide menu" : "☰ Show menu";
+}
+
+function toggleMenu() {
+  setMenu(document.getElementById("menuPanel").style.display === "none");
+}
+
+function toggleSound() {
+  const a = document.getElementById("audio");
+  const show = a.style.display === "none";
+  a.style.display = show ? "block" : "none";
+  document.getElementById("soundBtn").textContent = show ? "🔊 Hide sound" : "🔊 Sound";
+}
 function setOnlinePanel(show) {
   document.getElementById("onlinePanel").style.display = show ? "block" : "none";
-  document.getElementById("onlineToggleBtn").textContent = show ? "🌐 Hide online menu" : "🌐 Show online menu";
+  document.getElementById("onlineBtn").textContent = show ? "🌐 Close online" : "🌐 Online Game";
 }
 
 function toggleOnline() {
   setOnlinePanel(document.getElementById("onlinePanel").style.display === "none");
 }
-
-function autoHidePanel(o) {
-  if (o.panelHidden) return;
-  o.panelHidden = true;
-  setOnlinePanel(false);
+function toggleRules() {
+  const r = document.getElementById("rulesBox");
+  const show = r.style.display === "none";
+  r.style.display = show ? "block" : "none";
+  document.getElementById("rulesBtn").textContent = show ? "📖 Hide rules" : "📖 Rules";
 }
+function showMenu() { menuAutoHidden = false; setMenu(true); }
+function hideMenuOnce() { if (menuAutoHidden) return; menuAutoHidden = true; setMenu(false); setOnlinePanel(false); }
+function startLocal(side) { newGame(side); menuAutoHidden = true; setMenu(false); }
 function closeOnline() {
   if (online) {
     online.leaving = true;
@@ -368,8 +402,6 @@ function closeOnline() {
   document.getElementById("watchers").textContent = "";
   stopVoice();
   document.getElementById("chatBox").style.display = "none";
-    setOnlinePanel(true);
-  document.getElementById("onlineToggle").style.display = "none";
 }
 
 function newGame(h, net) {
@@ -410,7 +442,8 @@ function resetGame() {
 function play(m, fromNet) {
   const capBefore = state.captured;
   state = applyMove(state, m);
-  selected = null;
+    selected = null;
+  hideMenuOnce();
   draw();
   if (state.captured > capBefore) sfxCapture(); else sfxMove();
   checkEnd();
@@ -471,8 +504,7 @@ function setupConn(o, conn) {
       if (!o.started) { o.started = true; newGame(o.hostSide, true); }
       else { human = o.hostSide; netMode = true; }
       setNet("Friend connected. You are " + (o.hostSide === "G" ? "Goats" : "Tigers") + ".");
-      autoHidePanel(o);
-      conn.send(syncMsg(o));
+            hideMenuOnce();
       conn.send(syncMsg(o));
     } else {
       setNet("Connected. Waiting for the host...");
@@ -495,6 +527,7 @@ function setupConn(o, conn) {
         setNet("Friend left. Your room is still open for a new player.");
       } else {
         closeOnline();
+        showMenu();
         setNet("The host left the game.");
       }
       return;
@@ -511,7 +544,7 @@ function setupConn(o, conn) {
       document.getElementById("againBtn").style.display = (!spec && over) ? "inline-block" : "none";
           setNet(spec ? "👀 You are watching as a spectator."
                   : "Connected. You are " + (human === "G" ? "Goats" : "Tigers") + ".");
-      autoHidePanel(o);
+      hideMenuOnce();
       draw();
       if (spec) checkEnd();
       return;
@@ -519,6 +552,7 @@ function setupConn(o, conn) {
 
     if (d.type === "full") {
       closeOnline();
+      showMenu();
       setNet("This room already has two players. Press Watch to spectate.");
       return;
     }
@@ -546,8 +580,7 @@ function setupConn(o, conn) {
   conn.on("close", () => {
     if (o.conn !== conn || o.leaving) return;
         o.conn = null;
-    o.panelHidden = false;
-    setOnlinePanel(true);
+        showMenu();
     if (o.host) {
       setNet("Friend disconnected. Room stays open - they can rejoin with the same code.");
     } else {
@@ -586,6 +619,8 @@ function addSpectator(o, conn) {
 }
 
 function hostGame() {
+  showMenu();
+  setOnlinePanel(false);
   closeOnline();
   const code = Math.random().toString(36).slice(2, 7).toUpperCase();
   const peer = new Peer(PREFIX + code);
@@ -635,6 +670,8 @@ function reconnectGuest(o) {
 function joinGame(asSpectator) {
   const code = document.getElementById("code").value.trim().toUpperCase();
   if (code.length < 3) { setNet("Enter the room code first."); return; }
+   showMenu();
+   setOnlinePanel(false);
   closeOnline();
   const peer = new Peer();
   const meta = asSpectator === true
@@ -692,7 +729,7 @@ function sendChat() {
   else if (online.conn && online.conn.open) online.conn.send(msg);
   inp.value = "";
 }
-
+document.getElementById("chatIn").addEventListener("focus", hideMenuOnce);
 document.getElementById("chatIn").addEventListener("keydown", e => {
   if (e.key === "Enter") sendChat();
 });
@@ -705,8 +742,6 @@ function showChat(o) {
   const m = document.getElementById("micBtn"), c = document.getElementById("camBtn");
   if (m) m.style.display = disp;
   if (c) c.style.display = disp;
-  const t = document.getElementById("onlineToggle");
-  if (t) t.style.display = "block";
 }
 
 /* ---------- Voice ---------- */
@@ -779,7 +814,8 @@ function stopVoice() {
   if (document.getElementById("micBtn")) setVoiceButtons("off");
 }
 function leaveGame() {
-  const o = online;
+      if (online === o) newGame("G");
+    showMenu();
   if (!o) { setNet("You are not in an online game."); return; }
   sendNet({ type: "bye" });
   o.leaving = true;
@@ -980,15 +1016,21 @@ function hideWin() {
   const b = document.getElementById("banner");
   if (b) b.className = "";
 }
+
 /* ---------- Optional clocks ---------- */
-const clkBox = document.getElementById("showClocks");
-function applyClocks() {
-  document.getElementById("clocks").style.display = clkBox.checked ? "flex" : "none";
-  localStorage.setItem("showClocks", clkBox.checked ? "1" : "0");
+const clocksEl = document.getElementById("clocks");
+
+function applyClocks(show) {
+  clocksEl.style.display = show ? "flex" : "none";
+  document.getElementById("clockBtn").textContent = show ? "⏱ Hide clock" : "⏱ Clock";
+  localStorage.setItem("showClocks", show ? "1" : "0");
 }
-clkBox.checked = localStorage.getItem("showClocks") !== "0";
-clkBox.addEventListener("change", applyClocks);
-applyClocks();
+
+function toggleClocks() {
+  applyClocks(clocksEl.style.display === "none");
+}
+
+applyClocks(localStorage.getItem("showClocks") === "1");
 
 /* ---------- Audio ---------- */
 let AC = null, master = null, musicGain = null, sfxGain = null;
@@ -1087,6 +1129,7 @@ volBox.addEventListener("input", () => {
 });
 
 newGame("G");
+menuAutoHidden = true;
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
