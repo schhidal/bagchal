@@ -22,7 +22,6 @@
   button { background:#e67e22; color:#fff; }
   button:hover { background:#d35400; }
   .row { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; margin:8px auto; max-width:640px; }
-
   #clocks { display:flex; justify-content:center; align-items:center; gap:8px; margin:10px auto; flex-wrap:wrap; }
   #clocks span { background:#4a3419; padding:6px 12px; border-radius:6px; font-variant-numeric:tabular-nums; border:2px solid transparent; font-size:14px; }
   #clocks span.active { border-color:#4caf50; background:#5d4220; }
@@ -66,6 +65,20 @@
   }
   #chatLog { height: 320px !important; }
 }
+
+#chatBox.chat-closed { display: none !important; }
+#chatFab {
+  display: none;
+  position: fixed; right: 16px; bottom: 16px; z-index: 60;
+  width: 52px; height: 52px; border-radius: 50%;
+  font-size: 24px; padding: 0; margin: 0;
+  background: #2c7bb6; box-shadow: 0 2px 8px rgba(0,0,0,.5);
+}
+#chatDot {
+  display: none; position: absolute; top: 4px; right: 4px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #e53935; border: 2px solid #fff;
+}
 </style>
 </head>
 <body>
@@ -73,7 +86,9 @@
 <div id="banner" onclick="hideWin()"></div>  
 <h1>Baghchal (बाघचाल)</h1>
 <p class="sub">The tiger and goat game of Nepal</p>
-<button onclick="startLocal('G')">Play Goats vs AI</button>
+
+<div id="playBar">
+  <button onclick="startLocal('G')">Play Goats vs AI</button>
   <button onclick="startLocal('T')">Play Tigers vs AI</button>
   <button onclick="startLocal(null)">2 Players</button>
   <select id="level">
@@ -82,6 +97,7 @@
     <option value="4">Hard</option>
   </select>
 </div>
+
 <canvas id="board" width="560" height="560"></canvas>
 <div id="clocks" style="display:none;">
   <span id="clkG">🐐 Goats 00:00</span>
@@ -114,8 +130,6 @@
   </div>
 </div>
 
-<div id="playBar">
-
 <div class="tip">
   <span>☕ Enjoying the game? Support is optional.</span>
   <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
@@ -129,7 +143,11 @@
 <div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
 
 <div id="chatBox" style="display:none;max-width:420px;margin:10px auto;background:#4a3419;border-radius:10px;padding:8px;text-align:left;">
-  <div id="chatLog" style="height:90px;overflow-y:auto;font-size:14px;line-height:1.5;"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#f3e2b8;font-weight:bold;">
+  <span>💬 Chat</span>
+  <button onclick="toggleChat()" title="Hide chat" style="margin:0;padding:2px 10px;background:#5d4220;">✕</button>
+</div>
+    <div id="chatLog" style="height:90px;overflow-y:auto;font-size:14px;line-height:1.5;"></div>
   <div style="display:flex;gap:4px;margin-top:6px;">
   <input id="chatIn" maxlength="200" placeholder="Type a message..." style="flex:1;font-size:15px;padding:8px;border-radius:6px;border:0;">
   <button id="emojiBtn" onclick="toggleEmoji()" style="margin:0;background:#8e6a3b;">😊</button>
@@ -151,6 +169,7 @@
     <button id="rulesBtn" onclick="toggleRules()" style="background:#2c3e50;">📖 Rules</button>
     <button id="clockBtn" onclick="toggleClocks()" style="background:#4a3419;">⏱ Clock</button>
     <button id="soundBtn" onclick="toggleSound()" style="background:#4a3419;">🔊 Sound</button>
+
   </div>
 
   <div class="rules" id="rulesBox" style="display:none;">
@@ -171,6 +190,9 @@
     </label>
   </div>
 </div>
+
+<button id="chatFab" onclick="toggleChat()" title="Show / hide chat">💬<span id="chatDot"></span></button>
+
 <script>
 const N = 5, CELL = 110, MARGIN = 60;
 const ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -409,6 +431,7 @@ function toggleRules() {
 function showMenu() { menuAutoHidden = false; setMenu(true); }
 function hideMenuOnce() { if (menuAutoHidden) return; menuAutoHidden = true; setMenu(false); setOnlinePanel(false); }
 function startLocal(side) { newGame(side); menuAutoHidden = true; setMenu(false); }
+
 function closeOnline() {
   if (online) {
     online.leaving = true;
@@ -420,6 +443,7 @@ function closeOnline() {
   document.getElementById("watchers").textContent = "";
   stopVoice();
   document.getElementById("chatBox").style.display = "none";
+  document.getElementById("chatFab").style.display = "none";
 }
 
 function newGame(h, net) {
@@ -432,13 +456,13 @@ function newGame(h, net) {
   busy = false;
   ended = false;
   hideWin();
-    document.getElementById("againBtn").style.display = "none";
+  document.getElementById("againBtn").style.display = "none";
   resetClocks();
   draw();
-    draw();
   if (netMode && online && online.host) broadcastState(online);
   afterMove();
 }
+
 function rematch(side) {
   if (human === "S") return;
   if (!netMode && human === null) { newGame(null); return; }
@@ -777,6 +801,7 @@ function toggleEmoji() {
 }
 
 function showChat(o) {
+  document.getElementById("chatFab").style.display = "block";
   document.getElementById("chatBox").style.display = "block";
   document.getElementById("chatLog").textContent = "";
   const spec = o.meta && o.meta.role === "spectator";
@@ -785,6 +810,31 @@ function showChat(o) {
   if (m) m.style.display = disp;
   if (c) c.style.display = disp;
 }
+
+const chatBoxEl = document.getElementById("chatBox");
+const chatDot = document.getElementById("chatDot");
+
+function setChatOpen(open) {
+  chatBoxEl.classList.toggle("chat-closed", !open);
+  localStorage.setItem("chatClosed", open ? "0" : "1");
+  if (open) {
+    chatDot.style.display = "none";
+    const log = document.getElementById("chatLog");
+    log.scrollTop = log.scrollHeight;
+  }
+}
+
+function toggleChat() {
+  setChatOpen(chatBoxEl.classList.contains("chat-closed"));
+}
+
+if (localStorage.getItem("chatClosed") === "1") setChatOpen(false);
+
+new MutationObserver(muts => {
+  if (chatBoxEl.classList.contains("chat-closed") && muts.some(m => m.addedNodes.length)) {
+    chatDot.style.display = "block";
+  }
+}).observe(document.getElementById("chatLog"), { childList: true });
 
 /* ---------- Voice ---------- */
 function peerTarget(o) {
@@ -856,13 +906,13 @@ function stopVoice() {
   if (document.getElementById("micBtn")) setVoiceButtons("off");
 }
 function leaveGame() {
-      if (online === o) newGame("G");
-    showMenu();
+  const o = online;
   if (!o) { setNet("You are not in an online game."); return; }
   sendNet({ type: "bye" });
   o.leaving = true;
   setTimeout(() => {
     if (online === o) newGame("G");
+    showMenu();
     setNet("You left the online game.");
   }, 300);
 }
