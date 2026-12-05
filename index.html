@@ -125,11 +125,15 @@
     <input id="chatIn" maxlength="200" placeholder="Type a message..." style="flex:1;font-size:15px;padding:8px;border-radius:6px;border:0;">
     <button onclick="sendChat()" style="margin:0;">Send</button>
   </div>
+    <div id="videoBox" style="display:none;justify-content:center;gap:6px;margin-top:6px;">
+    <video id="remoteVideo" autoplay playsinline style="width:62%;max-width:260px;border-radius:8px;background:#000;"></video>
+    <video id="localVideo" autoplay playsinline muted style="width:32%;max-width:120px;border-radius:8px;background:#000;"></video>
+  </div>
   <div style="text-align:center;margin-top:4px;">
-    <button id="micBtn" onclick="toggleMic()" style="background:#16a085;">🎤 Voice off</button>
+    <button id="micBtn" onclick="toggleMic(false)" style="background:#16a085;">🎤 Voice off</button>
+    <button id="camBtn" onclick="toggleMic(true)" style="background:#2980b9;">📹 Video off</button>
   </div>
 </div>
-<audio id="voiceAudio" autoplay playsinline></audio>
 <script>
 const N = 5, CELL = 110, MARGIN = 60;
 const ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -672,7 +676,8 @@ function showChat(o) {
   document.getElementById("chatBox").style.display = "block";
   document.getElementById("chatLog").textContent = "";
   const spec = o.meta && o.meta.role === "spectator";
-  document.getElementById("micBtn").style.display = spec ? "none" : "inline-block";
+    document.getElementById("micBtn").style.display = spec ? "none" : "inline-block";
+  document.getElementById("camBtn").style.display = spec ? "none" : "inline-block";
 }
 
 /* ---------- Voice ---------- */
@@ -681,50 +686,60 @@ function peerTarget(o) {
   return PREFIX + o.code;
 }
 
+function setVoiceButtons(mode) {
+  document.getElementById("micBtn").textContent = mode === "audio" ? "🎙️ Voice on (tap to stop)" : "🎤 Voice off";
+  document.getElementById("camBtn").textContent = mode === "video" ? "📹 Video on (tap to stop)" : "📹 Video off";
+}
+
 function attachCall(call) {
   if (voiceCall && voiceCall !== call) { try { voiceCall.close(); } catch (e) {} }
   voiceCall = call;
   call.on("stream", s => {
-    const a = document.getElementById("voiceAudio");
-    a.srcObject = s;
-    a.play().catch(() => {});
+    const v = document.getElementById("remoteVideo");
+    v.srcObject = s;
+    v.play().catch(() => {});
+    if (s.getVideoTracks().length) document.getElementById("videoBox").style.display = "flex";
   });
   call.on("close", () => { if (voiceCall === call) voiceCall = null; });
   call.on("error", () => {});
 }
 
-function bindCalls(o) {
-  o.peer.on("call", call => {
-    const ok = o.host ? (o.conn && call.peer === o.conn.peer) : call.peer === PREFIX + o.code;
-    if (!ok) { call.close(); return; }
-    call.answer(micStream || undefined);
-    attachCall(call);
-  });
-}
-
-async function toggleMic() {
+async function toggleMic(video) {
   const o = online;
   if (!o) return;
   if (micStream) { stopVoice(); return; }
   const target = peerTarget(o);
   if (!target) { setNet("Wait until your friend is connected."); return; }
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true },
+      video: video ? { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15 } } : false
+    });
   } catch (e) {
-    setNet("Microphone blocked. Allow it in the browser address bar.");
+    setNet(video ? "Camera or microphone blocked. Allow them in the browser address bar."
+                 : "Microphone blocked. Allow it in the browser address bar.");
     return;
   }
-  document.getElementById("micBtn").textContent = "🎙️ Voice on (tap to stop)";
+  setVoiceButtons(video ? "video" : "audio");
+  if (video) {
+    const lv = document.getElementById("localVideo");
+    lv.srcObject = micStream;
+    lv.play().catch(() => {});
+    document.getElementById("videoBox").style.display = "flex";
+  }
   attachCall(o.peer.call(target, micStream));
 }
 
 function stopVoice() {
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   if (voiceCall) { try { voiceCall.close(); } catch (e) {} voiceCall = null; }
-  const b = document.getElementById("micBtn");
-  if (b) b.textContent = "🎤 Voice off";
-  const a = document.getElementById("voiceAudio");
-  if (a) a.srcObject = null;
+  const rv = document.getElementById("remoteVideo");
+  const lv = document.getElementById("localVideo");
+  if (rv) rv.srcObject = null;
+  if (lv) lv.srcObject = null;
+  const vb = document.getElementById("videoBox");
+  if (vb) vb.style.display = "none";
+  if (document.getElementById("micBtn")) setVoiceButtons("off");
 }
 function leaveGame() {
   const o = online;
