@@ -79,6 +79,13 @@
   width: 14px; height: 14px; border-radius: 50%;
   background: #e53935; border: 2px solid #fff;
 }
+#footerBar {
+  display: flex; flex-wrap: wrap;
+  justify-content: center; align-items: center;
+  gap: 10px; margin: 24px auto 16px;
+}
+#footerBar button { margin: 0; }
+#footerBar .tip { margin: 0; }
 </style>
 </head>
 <body>
@@ -130,15 +137,6 @@
   </div>
 </div>
 
-<div class="tip">
-  <span>☕ Enjoying the game? Support is optional.</span>
-  <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
-</div>
-
-<div id="installBar" style="margin:6px auto;">
-  <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
-</div>
-
 <div id="net" style="min-height:22px;color:#e0cfa8"></div>
 <div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
 
@@ -169,8 +167,8 @@
     <button id="rulesBtn" onclick="toggleRules()" style="background:#2c3e50;">📖 Rules</button>
     <button id="clockBtn" onclick="toggleClocks()" style="background:#4a3419;">⏱ Clock</button>
     <button id="soundBtn" onclick="toggleSound()" style="background:#4a3419;">🔊 Sound</button>
-
   </div>
+
 
   <div class="rules" id="rulesBox" style="display:none;">
     <b>Rules:</b> 4 tigers vs 20 goats on a 5×5 board. Goats are placed one per turn, then they move along the lines.
@@ -190,9 +188,14 @@
     </label>
   </div>
 </div>
-
+<div id="footerBar">
+  <div class="tip">
+    <span>☕ Enjoying the game? Support is optional.</span>
+    <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
+  </div>
+  <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+</div>
 <button id="chatFab" onclick="toggleChat()" title="Show / hide chat">💬<span id="chatDot"></span></button>
-
 <script>
 const N = 5, CELL = 110, MARGIN = 60;
 const ORTH = [[1,0],[-1,0],[0,1],[0,-1]];
