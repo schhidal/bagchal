@@ -26,13 +26,53 @@
   #clocks span { background:#4a3419; padding:6px 12px; border-radius:6px; font-variant-numeric:tabular-nums; border:2px solid transparent; font-size:14px; }
   #clocks span.active { border-color:#4caf50; background:#5d4220; }
 
+  #rulesBox { display: none; }
+#rulesBox.open { display: block; animation: rulesIn .35s ease-out; }
+@keyframes rulesIn {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (min-width: 1240px) {
+  #rulesBox {
+    display: block;
+    position: fixed;
+    top: 124px;
+    right: calc(50% + 300px);
+    width: 320px;
+    max-height: calc(100vh - 150px);
+    overflow-y: auto;
+    margin: 0;
+    background: #4a3419;
+    border-radius: 10px;
+    padding: 12px;
+    z-index: 40;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-40px);
+    transition: opacity .35s ease, transform .35s ease, visibility .35s;
+  }
+  #rulesBox.open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    animation: none;
+  }
+}
+
   .rules { max-width:600px; margin:16px auto; text-align:left; color:#e0cfa8; font-size:15px; line-height:1.6; padding:0 6px; }
+  .rules h4 { margin:12px 0 4px; color:#f3e2b8; }
+.rules ul { margin:4px 0; padding-left:20px; }
+.rules p  { margin:4px 0; }
+body { top:0 !important; }
+.goog-te-banner-frame { display:none !important; }
 
     .tip { max-width:460px; margin:14px auto; padding:8px 12px; background:#fff8e6; color:#2b1d0e; border-radius:30px;
          display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; font-size:14px; }
   .tip span { color:#4a3419; }
   a.paypal { background:#0070ba; color:#fff; text-decoration:none; font-weight:bold; font-size:14px; padding:7px 16px; border-radius:20px; }
   a.paypal:hover { background:#005ea6; }
+ 
 
   #banner { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%) scale(0); font-size:clamp(28px, 9vw, 48px); font-weight:bold; white-space:nowrap;
             background:rgba(0,0,0,.85); padding:20px 32px; border-radius:16px; z-index:60; cursor:pointer; opacity:0; }
@@ -170,11 +210,95 @@
   </div>
 
 
-  <div class="rules" id="rulesBox" style="display:none;">
-    <b>Rules:</b> 4 tigers vs 20 goats on a 5×5 board. Goats are placed one per turn, then they move along the lines.
-    Tigers step to a neighbouring point or jump over a goat into an empty point to capture it.
-    Tigers win with 5 captures. Goats win by leaving all tigers with no legal move.
+  <div class="rules" id="rulesBox">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <b style="color:#f3e2b8;">📖 Rules</b>
+    <button onclick="toggleRules(false)" title="Close" style="margin:0;padding:2px 10px;background:#5d4220;">✕</button>
   </div>
+  <div style="text-align:center;margin:8px 0;">
+    <button id="langEN" onclick="setRulesLang('en')">English</button>
+    <button id="langDE" onclick="setRulesLang('de')">Deutsch</button>
+  </div>
+
+  <div id="rulesEN">
+    <h4>Goal</h4>
+    <ul>
+      <li><b>Tigers (4):</b> capture 5 goats.</li>
+      <li><b>Goats (20):</b> trap all tigers so none can move or jump.</li>
+    </ul>
+    <h4>Start</h4>
+    <p>The 4 tigers stand on the corners. The goats start off the board. Goats move first.</p>
+    <h4>Phase 1: placing goats</h4>
+    <ul>
+      <li>On each turn the goat player puts one goat on any empty point.</li>
+      <li>Goats already placed cannot move yet.</li>
+      <li>After each goat, the tiger player moves one tiger.</li>
+      <li>This continues until all 20 goats are placed.</li>
+    </ul>
+    <h4>Phase 2: moving goats</h4>
+    <p>Once all goats are placed, goats also move: one goat, one step along a line, to an empty neighbouring point. Goats can never jump or capture.</p>
+    <h4>How tigers move</h4>
+    <ul>
+      <li><b>Step:</b> one tiger moves one step along a line to an empty neighbouring point.</li>
+      <li><b>Capture:</b> if a goat is next to the tiger and the point right behind it (in a straight line) is empty, the tiger jumps over it and the goat is removed.</li>
+      <li>Only one goat can be captured per turn. There are no chain jumps.</li>
+      <li>Tigers cannot jump over other tigers. Capturing is not compulsory.</li>
+    </ul>
+    <h4>The lines</h4>
+    <p>Move only along the drawn lines. Diagonal lines exist only from certain points: the corners, the centre and every second point. Jumps must follow the same line.</p>
+    <h4>Tips</h4>
+    <ul>
+      <li>Goats: stay in groups and keep your goats backed up, so no empty point lies behind them. Hold the edges and corners.</li>
+      <li>Tigers: stay in the centre where you have more lines, and look for goats left alone.</li>
+    </ul>
+    <h4>How to play here</h4>
+    <p>Tap a piece to select it. Green dots show where it can go. To place a goat, tap an empty point.</p>
+  </div>
+
+  <div id="rulesDE" style="display:none;" translate="no" class="notranslate">
+    <h4>Ziel des Spiels</h4>
+    <ul>
+      <li><b>Tiger (4 Stück):</b> fangen 5 Ziegen.</li>
+      <li><b>Ziegen (20 Stück):</b> schließen alle Tiger ein, sodass kein Tiger mehr ziehen oder springen kann.</li>
+    </ul>
+    <h4>Spielbeginn</h4>
+    <p>Die 4 Tiger stehen auf den vier Ecken des Brettes. Die Ziegen liegen zunächst außerhalb. Die Ziegen beginnen.</p>
+    <h4>Phase 1: Ziegen setzen</h4>
+    <ul>
+      <li>Der Ziegenspieler setzt in jedem Zug eine Ziege auf einen beliebigen freien Punkt.</li>
+      <li>Bereits gesetzte Ziegen dürfen in dieser Phase noch nicht bewegt werden.</li>
+      <li>Nach jeder gesetzten Ziege zieht der Tigerspieler einen Tiger.</li>
+      <li>Das geht so weiter, bis alle 20 Ziegen auf dem Brett stehen.</li>
+    </ul>
+    <h4>Phase 2: Ziegen ziehen</h4>
+    <p>Sind alle Ziegen gesetzt, werden auch sie bewegt: eine Ziege, ein Schritt entlang einer Linie auf einen freien Nachbarpunkt. Ziegen können weder springen noch Tiger fangen.</p>
+    <h4>So ziehen die Tiger</h4>
+    <ul>
+      <li><b>Schritt:</b> Ein Tiger geht einen Schritt entlang einer Linie auf einen freien Nachbarpunkt.</li>
+      <li><b>Fangen:</b> Steht eine Ziege direkt neben dem Tiger und der Punkt unmittelbar dahinter (in gerader Linie) ist frei, springt der Tiger darüber. Die Ziege wird vom Brett genommen.</li>
+      <li>Pro Zug kann nur eine Ziege gefangen werden. Kettensprünge gibt es nicht.</li>
+      <li>Tiger dürfen nicht über andere Tiger springen. Fangen ist kein Muss.</li>
+    </ul>
+    <h4>Die Linien</h4>
+    <p>Gezogen wird nur entlang der aufgezeichneten Linien. Diagonale Linien gibt es nur von bestimmten Punkten aus: den Ecken, der Mitte und jedem zweiten Punkt. Auch Sprünge müssen der gleichen Linie folgen.</p>
+    <h4>Spielende</h4>
+    <ul>
+      <li>Die Tiger gewinnen, sobald sie 5 Ziegen gefangen haben.</li>
+      <li>Die Ziegen gewinnen, wenn kein Tiger mehr ziehen kann.</li>
+    </ul>
+    <h4>Tipps</h4>
+    <ul>
+      <li>Ziegen: Bleibt in Gruppen und deckt eure Ziegen, damit hinter ihnen kein freier Punkt liegt. Besetzt zuerst die Ränder und Ecken.</li>
+      <li>Tiger: Bleibt in der Mitte, dort habt ihr mehr Linien, und sucht einzelne, ungedeckte Ziegen.</li>
+    </ul>
+    <h4>So spielst du hier</h4>
+    <p>Tippe eine Figur an, um sie auszuwählen. Grüne Punkte zeigen, wohin sie ziehen darf. Um eine Ziege zu setzen, tippe auf einen freien Punkt.</p>
+  </div>
+
+  <div style="margin-top:12px;text-align:center;">
+    🌍 Other language: <span id="google_translate_element" style="display:inline-block;vertical-align:middle;"></span>
+  </div>
+</div>
 
   <div id="audio" style="display:none;margin:8px;color:#e0cfa8;font-size:14px;">
     <label style="margin:0 8px;cursor:pointer;"><input type="checkbox" id="sndBox"> 🔊 Sound effects</label>
@@ -425,14 +549,31 @@ function setOnlinePanel(show) {
 function toggleOnline() {
   setOnlinePanel(document.getElementById("onlinePanel").style.display === "none");
 }
-function toggleRules() {
+function toggleRules(force) {
   const r = document.getElementById("rulesBox");
-  const show = r.style.display === "none";
-  r.style.display = show ? "block" : "none";
+  const show = typeof force === "boolean" ? force : !r.classList.contains("open");
+  r.classList.toggle("open", show);
   document.getElementById("rulesBtn").textContent = show ? "📖 Hide rules" : "📖 Rules";
 }
+
+function setRulesLang(l) {
+  document.getElementById("rulesEN").style.display = l === "de" ? "none" : "block";
+  document.getElementById("rulesDE").style.display = l === "de" ? "block" : "none";
+  document.getElementById("langEN").style.opacity = l === "de" ? "0.6" : "1";
+  document.getElementById("langDE").style.opacity = l === "de" ? "1" : "0.6";
+  localStorage.setItem("rulesLang", l);
+}
+const savedLang = localStorage.getItem("rulesLang");
+setRulesLang(savedLang || ((navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en"));
+
 function showMenu() { menuAutoHidden = false; setMenu(true); }
-function hideMenuOnce() { if (menuAutoHidden) return; menuAutoHidden = true; setMenu(false); setOnlinePanel(false); }
+function hideMenuOnce() {
+  if (menuAutoHidden) return;
+  if (document.getElementById("rulesBox").classList.contains("open")) return;
+  menuAutoHidden = true;
+  setMenu(false);
+  setOnlinePanel(false);
+}
 function startLocal(side) { newGame(side); menuAutoHidden = true; setMenu(false); }
 
 function closeOnline() {
@@ -1255,5 +1396,16 @@ function installApp() {
   }
 }
 </script>
+<script>
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: "en",
+    includedLanguages: "de,ne,hi,es,fr,it,pt,nl,ja,zh-CN,ar,ru,tr",
+    layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+    autoDisplay: false
+  }, "google_translate_element");
+}
+</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
