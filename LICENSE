@@ -1,21 +1,23 @@
-MIT License
+Baghchal (बाघचाल) - Copyright (c) 2026 Sandip Chhidal
 
-Copyright (c) 2026 Your Name
+PERMITTED (no need to ask):
+- Play the game online and share the link with anyone.
+- Install it as an app on your own devices.
+- Read the source code to learn from it.
+- Use it for teaching, e.g. show it in a class or workshop.
+- Quote short excerpts of the code (up to about 20 lines) with credit.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+PERMISSION REQUIRED (ask first):
+- Copying, hosting or redistributing the game or its code.
+- Using the code, images or music in another project.
+- Selling it, or using it in anything commercial.
+- Removing this notice or the author's name.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+For permission, contact the author: schhidal2019@gmail.com
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHOR
+IS NOT LIABLE FOR ANY DAMAGES ARISING FROM ITS USE.
+
+Third-party software remains under its own licence, e.g. PeerJS
+(MIT License, Copyright (c) 2015 Michelle Bu and Eric Zhang) and the
+Google Website Translator widget (Google's terms).
