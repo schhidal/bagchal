@@ -93,6 +93,7 @@
   <button onclick="newGame('G')">Play Goats vs AI</button>
   <button onclick="newGame('T')">Play Tigers vs AI</button>
   <button onclick="newGame(null)">2 Players</button>
+  <button onclick="resetGame()" style="background:#8e44ad">🔁 Reset game</button>
   <select id="level">
     <option value="2">Easy</option>
     <option value="3" selected>Medium</option>
@@ -316,6 +317,7 @@ function draw() {
 
 /* ---------- Game flow ---------- */
 let state, human, selected, busy, netMode = false, online = null;
+let gameId = 0;
 
 function isHumanTurn() { return human === null || human === state.turn; }
 
@@ -332,6 +334,7 @@ function closeOnline() {
 }
 
 function newGame(h, net) {
+  gameId++;
   if (!net) { closeOnline(); setNet(""); }
   netMode = !!net;
   state = newState();
@@ -354,6 +357,13 @@ function rematch(side) {
   sendNet({ type: "restart", side: side === "G" ? "T" : "G" });
 }
 
+function resetGame() {
+  if (!confirm("Reset the game and start over?")) return;
+  if (!netMode) { newGame(human); return; }
+  newGame(human, true);
+  sendNet({ type: "restart", side: human === "G" ? "T" : "G" });
+}
+
 function play(m, fromNet) {
   const capBefore = state.captured;
   state = applyMove(state, m);
@@ -370,8 +380,10 @@ function play(m, fromNet) {
 function afterMove() {
   if (winner(state) || isHumanTurn() || netMode) return;
   busy = true;
+  const myId = gameId;
   statusEl.textContent = "Computer is thinking...";
   setTimeout(() => {
+    if (myId !== gameId) return;
     const depth = parseInt(document.getElementById("level").value, 10);
     const mistakeChance = depth === 2 ? 0.5 : depth === 3 ? 0.15 : 0;
     let m;
