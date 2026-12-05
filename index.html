@@ -113,10 +113,12 @@
   <button onclick="hostGame()">Host online game</button>
   <input id="code" placeholder="Room code" maxlength="5" style="font-size:15px;padding:8px;width:110px;border-radius:6px;border:0;text-transform:uppercase">
   <button onclick="joinGame()">Join</button>
+  <button onclick="joinGame(true)" style="background:#16a085">👀 Watch</button>
   <button onclick="leaveGame()" style="background:#c0392b">Leave game</button>
   <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
 </div>
 <div id="net" style="min-height:22px;color:#e0cfa8"></div>
+<div id="watchers" style="min-height:20px;color:#e0cfa8;font-size:14px"></div>
 
 <script>
 const N = 5, CELL = 110, MARGIN = 60;
@@ -330,7 +332,8 @@ function closeOnline() {
     try { online.peer.destroy(); } catch (e) {}
     online = null;
   }
-  netMode = false;
+   netMode = false;
+  document.getElementById("watchers").textContent = "";
 }
 
 function newGame(h, net) {
@@ -346,9 +349,12 @@ function newGame(h, net) {
     document.getElementById("againBtn").style.display = "none";
   resetClocks();
   draw();
+    draw();
+  if (netMode && online && online.host) broadcastState(online);
   afterMove();
 }
 function rematch(side) {
+  if (human === "S") return;
   if (!netMode && human === null) { newGame(null); return; }
   if (!netMode) { newGame(side); return; }
   const o = online;
@@ -358,6 +364,7 @@ function rematch(side) {
 }
 
 function resetGame() {
+  if (human === "S") return;function resetGame() {
   if (!confirm("Reset the game and start over?")) return;
   if (!netMode) { newGame(human); return; }
   newGame(human, true);
@@ -374,6 +381,7 @@ function play(m, fromNet) {
   if (netMode && !fromNet && online && online.conn && online.conn.open) {
     online.conn.send({type: "move", move: m});
   }
+    if (netMode && online && online.host) broadcastState(online);
   afterMove();
 }
 
@@ -456,13 +464,25 @@ function setupConn(o, conn) {
       return;
     }
 
-    if (d.type === "sync" && !o.host) {
-      state = d.state; human = d.side || "T"; netMode = true;
-      selected = null; busy = false;
-      ended = !!winner(state);
-      document.getElementById("againBtn").style.display = ended ? "inline-block" : "none";
-      setNet("Connected. You are " + (human === "G" ? "Goats" : "Tigers") + ".");
+       if (d.type === "sync" && !o.host) {
+      const wasOver = !!(state && winner(state));
+      const spec = d.role === "spectator";
+      state = d.state;
+      human = spec ? "S" : (d.side || "T");
+      netMode = true; selected = null; busy = false;
+      const over = !!winner(state);
+      ended = spec ? (wasOver && over) : over;
+      document.getElementById("againBtn").style.display = (!spec && over) ? "inline-block" : "none";
+      setNet(spec ? "👀 You are watching as a spectator."
+                  : "Connected. You are " + (human === "G" ? "Goats" : "Tigers") + ".");
       draw();
+      if (spec) checkEnd();
+      return;
+    }
+
+    if (d.type === "full") {
+      closeOnline();
+      setNet("This room already has two players. Press Watch to spectate.");
       return;
     }
 
@@ -484,6 +504,8 @@ function setupConn(o, conn) {
     }
   });
 
+  
+
   conn.on("close", () => {
     if (o.conn !== conn || o.leaving) return;
     o.conn = null;
@@ -498,14 +520,44 @@ function setupConn(o, conn) {
   conn.on("error", () => {});
 }
 
+function updateWatchers(o) {
+  document.getElementById("watchers").textContent = o.specs && o.specs.size ? "👀 " + o.specs.size + " watching" : "";
+}
+
+function broadcastState(o) {
+  if (!o.specs) return;
+  o.specs.forEach(c => { if (c.open) c.send({ type: "sync", state, role: "spectator" }); });
+}
+
+function addSpectator(o, conn) {
+  o.specs.add(conn);
+  conn.on("open", () => { conn.send({ type: "sync", state, role: "spectator" }); updateWatchers(o); });
+  conn.on("data", d => {
+    if (d && d.type === "bye") { o.specs.delete(conn); try { conn.close(); } catch (e) {} updateWatchers(o); }
+  });
+  conn.on("close", () => { o.specs.delete(conn); updateWatchers(o); });
+  conn.on("error", () => {});
+}
+
 function hostGame() {
   closeOnline();
   const code = Math.random().toString(36).slice(2, 7).toUpperCase();
   const peer = new Peer(PREFIX + code);
-  const o = online = { peer, conn: null, host: true, hostSide: "G", started: false, leaving: false, lastSeen: Date.now(), timer: null };
+  const o = online = { peer, conn: null, host: true, hostSide: "G", started: false, leaving: false,
+                       lastSeen: Date.now(), timer: null, specs: new Set(), playerToken: null };
   setNet("Creating room...");
   peer.on("open", () => setNet("Room code: " + code + "  (send it to your friend, you play Goats)"));
   peer.on("connection", conn => {
+    const meta = conn.metadata || {};
+    if (meta.role === "spectator") { addSpectator(o, conn); return; }
+    if (o.conn && o.conn.open && meta.token !== o.playerToken) {
+      conn.on("open", () => {
+        conn.send({ type: "full" });
+        setTimeout(() => { try { conn.close(); } catch (e) {} }, 500);
+      });
+      return;
+    }
+    o.playerToken = meta.token || "x";
     if (o.conn && o.conn !== conn) {
       const old = o.conn; o.conn = null;
       try { old.close(); } catch (e) {}
@@ -526,23 +578,36 @@ function reconnectGuest(o) {
   if (p.destroyed) { setNet("Connection closed. Press Join again."); return; }
   if (p.disconnected) p.reconnect();
   if (o.conn) { const old = o.conn; o.conn = null; try { old.close(); } catch (e) {} }
-  setupConn(o, p.connect(PREFIX + o.code, { reliable: true }));
+  setupConn(o, p.connect(PREFIX + o.code, { reliable: true, metadata: o.meta }));
   setTimeout(() => {
     if (!o.leaving && online === o && !(o.conn && o.conn.open)) reconnectGuest(o);
   }, 15000);
 }
 
-function joinGame() {
+function joinGame(asSpectator) {
   const code = document.getElementById("code").value.trim().toUpperCase();
   if (code.length < 3) { setNet("Enter the room code first."); return; }
   closeOnline();
   const peer = new Peer();
-  const o = online = { peer, conn: null, host: false, code, leaving: false, lastSeen: Date.now(), timer: null };
-  setNet("Connecting...");
-  peer.on("open", () => setupConn(o, peer.connect(PREFIX + code, { reliable: true })));
+  const meta = asSpectator === true
+    ? { role: "spectator" }
+    : { role: "player", token: Math.random().toString(36).slice(2) };
+  const o = online = { peer, conn: null, host: false, code, meta, leaving: false, lastSeen: Date.now(), timer: null };
+  setNet(asSpectator === true ? "Joining as spectator..." : "Connecting...");
+  peer.on("open", () => setupConn(o, peer.connect(PREFIX + code, { reliable: true, metadata: meta })));
   peer.on("disconnected", () => { if (!o.leaving && !peer.destroyed) peer.reconnect(); });
   peer.on("error", e => setNet("Error: " + e.type + " (check the code)"));
   startHeartbeat(o);
+}
+
+function startHeartbeat(o) {
+  o.timer = setInterval(() => {
+    if (o.specs) o.specs.forEach(c => { if (c.open) c.send({ type: "ping" }); });
+    if (o.conn && o.conn.open) {
+      o.conn.send({ type: "ping" });
+      if (Date.now() - o.lastSeen > 90000) { try { o.conn.close(); } catch (e) {} }
+    }
+  }, 10000);
 }
 
 function leaveGame() {
@@ -665,8 +730,9 @@ function checkEnd() {
     celebrate(w);
     sfxEnd(w);
     announce(w);
-    document.getElementById("againBtn").style.display = "inline-block";
+    if (human !== "S") document.getElementById("againBtn").style.display = "inline-block";
   }
+}
 }
 function launchRocket() {
   rockets.push({
@@ -799,7 +865,7 @@ function sfxCapture() {
 
 function sfxEnd(w) {
   if (!AC || !soundOn) return;
-  const won = human === null || human === w;
+  const won = human === null || human === "S" || human === w;
   if (won) {
     [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.3 + i * 0.15, 0.4, "square", 0.18));
     tone(1047, 1.3, 1.0, "triangle", 0.3);
