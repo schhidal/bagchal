@@ -60,6 +60,15 @@
 <div id="banner" onclick="hideWin()"></div>  
 <h1>Baghchal (बाघचाल)</h1>
 <p class="sub">The tiger and goat game of Nepal</p>
+<button onclick="startLocal('G')">Play Goats vs AI</button>
+  <button onclick="startLocal('T')">Play Tigers vs AI</button>
+  <button onclick="startLocal(null)">2 Players</button>
+  <select id="level">
+    <option value="2">Easy</option>
+    <option value="3" selected>Medium</option>
+    <option value="4">Hard</option>
+  </select>
+</div>
 <canvas id="board" width="560" height="560"></canvas>
 <div id="clocks" style="display:none;">
   <span id="clkG">🐐 Goats 00:00</span>
@@ -93,15 +102,6 @@
 </div>
 
 <div id="playBar">
-  <button onclick="startLocal('G')">Play Goats vs AI</button>
-  <button onclick="startLocal('T')">Play Tigers vs AI</button>
-  <button onclick="startLocal(null)">2 Players</button>
-  <select id="level">
-    <option value="2">Easy</option>
-    <option value="3" selected>Medium</option>
-    <option value="4">Hard</option>
-  </select>
-</div>
 
 <div class="tip">
   <span>☕ Enjoying the game? Support is optional.</span>
