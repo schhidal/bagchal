@@ -1,0 +1,17 @@
+{
+  "id": "/bagchal/",
+  "name": "Baghchal - Tigers and Goats",
+  "short_name": "Baghchal",
+  "description": "The tiger and goat game of Nepal",
+  "start_url": "/bagchal/",
+  "scope": "/bagchal/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b1d0e",
+  "theme_color": "#2b1d0e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
