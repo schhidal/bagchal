@@ -583,6 +583,7 @@ function hideMenuOnce() {
 function startLocal(side) { newGame(side); menuAutoHidden = true; setMenu(false); }
 
 function closeOnline() {
+  if (online && online.pruneTimer) clearInterval(online.pruneTimer);
   if (online) {
     online.leaving = true;
     clearInterval(online.timer);
@@ -788,10 +789,18 @@ setNet((nm || "Friend") + " connected. You are " + (o.hostSide === "G" ? "Goats"
 }
 
 function updateWatchers(o) {
+  if (!o || !o.host) return;
+  const live = [...o.specs].filter(c => c.open);
+  const names = live.map(c => (c.metadata && c.metadata.name) || "Guest");
+  o.watcherNames = names;
+  o.watchers = live.length;
+
+  const msg = { type: "watchers", count: live.length, names: names };
+  live.forEach(c => { try { c.send(msg); } catch (e) {} });
+  if (o.conn && o.conn.open) { try { o.conn.send(msg); } catch (e) {} }
+
   const el = document.getElementById("watchers");
-  if (!o.specs || !o.specs.size) { el.textContent = ""; return; }
-  const names = [...o.specs].map(c => (c.metadata && c.metadata.name) || "Guest").slice(0, 5);
-  el.textContent = "👀 " + o.specs.size + " watching: " + names.join(", ");
+  if (el) el.textContent = live.length ? "👁 " + live.length + " watching: " + names.join(", ") : "";
 }
 
 function broadcastState(o) {
@@ -799,21 +808,45 @@ function broadcastState(o) {
   o.specs.forEach(c => { if (c.open) c.send({ type: "sync", state, role: "spectator", hostName: myName()}); });
 }
 
+function onOpen(conn, fn) {
+  if (conn.open) fn(); else conn.on("open", fn);
+}
+
 function addSpectator(o, conn) {
-  o.specs.add(conn);
-  conn.on("open", () => { conn.send({ type: "sync", state, role: "spectator", hostName: myName() }); updateWatchers(o); });
-    conn.on("data", d => {
-    if (!d) return;
-    if (d.type === "chat" && typeof d.text === "string") {
-      const m = { type: "chat", from: (conn.metadata && conn.metadata.name) || "Viewer", text: d.text.slice(0, 200) };
-      addChat(m.from, m.text);
-      relayChat(o, m, conn);
-      return;
+  let added = false;
+
+  const dropIfNeverOpened = setTimeout(() => {
+    if (!conn.open) { try { conn.close(); } catch (e) {} }
+  }, 15000);
+
+  const remove = () => {
+    clearTimeout(dropIfNeverOpened);
+    if (added) {
+      o.specs.delete(conn);
+      added = false;
+      updateWatchers(o);
     }
-    if (d.type === "bye") { o.specs.delete(conn); try { conn.close(); } catch (e) {} updateWatchers(o); }
+  };
+
+  onOpen(conn, () => {
+    clearTimeout(dropIfNeverOpened);
+    const tok = conn.metadata && conn.metadata.token;
+    for (const c of [...o.specs]) {
+      const sameViewer = c.peer === conn.peer ||
+        (tok && c.metadata && c.metadata.token === tok);
+      if (c !== conn && sameViewer) {
+        o.specs.delete(c);
+        try { c.close(); } catch (e) {}
+      }
+    }
+    o.specs.add(conn);
+    added = true;
+    conn.send({ type: "sync", state, role: "spectator", hostName: myName() }); // keep your existing sync message here
+    updateWatchers(o);
   });
-  conn.on("close", () => { o.specs.delete(conn); updateWatchers(o); });
-  conn.on("error", () => {});
+
+  conn.on("close", remove);
+  conn.on("error", remove);
 }
 
 function hostGame() {
@@ -851,6 +884,15 @@ function hostGame() {
     setNet("Error: " + e.type);
   });
   startHeartbeat(o);
+
+  // Remove ghost spectators whose link is not open
+  o.pruneTimer = setInterval(() => {
+    let changed = false;
+    for (const c of [...o.specs]) {
+      if (!c.open) { o.specs.delete(c); changed = true; }
+    }
+    if (changed) updateWatchers(o);
+  }, 5000);
 }
 
 function reconnectGuest(o) {
@@ -871,8 +913,12 @@ function joinGame(asSpectator) {
    setOnlinePanel(false);
   closeOnline();
   const peer = new Peer();
-  const meta = asSpectator === true
-  ? { role: "spectator", name: myName() }
+  const viewerToken = sessionStorage.getItem("viewerToken") ||
+  (sessionStorage.setItem("viewerToken", Math.random().toString(36).slice(2)),
+   sessionStorage.getItem("viewerToken"));
+
+const meta = asSpectator === true
+  ? { role: "spectator", name: myName(), token: viewerToken }
   : { role: "player", token: Math.random().toString(36).slice(2), name: myName() };
   const o = online = { peer, conn: null, host: false, code, meta, leaving: false, lastSeen: Date.now(), timer: null };
   showChat(o);
