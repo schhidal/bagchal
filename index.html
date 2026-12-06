@@ -125,6 +125,15 @@ body { top:0 !important; }
 }
 #footerBar button { margin: 0; }
 #footerBar .tip { margin: 0; }
+#iosHelp {
+  border: 0; border-radius: 14px; padding: 20px;
+  background: #fff8e1; color: #2e2316; max-width: 340px;
+}
+#iosHelp::backdrop { background: rgba(0,0,0,.6); }
+#iosHelp button {
+  margin-top: 10px; padding: 8px 16px; border: 0;
+  border-radius: 8px; background: #0070ba; color: #fff;
+}
 </style>
 </head>
 <body>
@@ -317,13 +326,28 @@ body { top:0 !important; }
     <span>☕ Enjoying the game? Support is optional.</span>
     <a class="paypal" href="https://www.paypal.me/SandipChhidal" target="_blank" rel="noopener"><span style="color:#e53935">❤️</span> Tip via PayPal</a>
   </div>
-  <button id="installBtn" onclick="installApp()" style="background:#0070ba">📲 Install app</button>
+  <button id="installBtn" style="background:#0070ba">📲 Install app</button>
   <div style="width:100%;font-size:12px;color:#b9a27a;margin-top:6px;">
   © 2026 Sandip Chhidal · Free to play and share · Code not for reuse without permission
 </div>
 <div style="width:100%;font-size:12px;color:#b9a27a;margin-top:6px;">
   Made with ❤️ for Prena · © 2026 Sandip Chhidal
 </div>
+
+<dialog id="iosHelp">
+  <h3>Install on iPhone</h3>
+  <ol>
+    <li>Open this page in <b>Safari</b>.</li>
+    <li>Tap the <b>Share</b> button (square with an arrow).</li>
+    <li>Scroll down. Tap <b>Show more</b> if you don't see it.</li>
+    <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+  </ol>
+  <p id="iosWarn" hidden>
+    You seem to be in an in-app browser. Tap ⋯ and choose
+    "Open in Safari" first.
+  </p>
+  <button id="iosClose">Got it</button>
+</dialog>
 </div>
 <button id="chatFab" onclick="toggleChat()" title="Show / hide chat">💬<span id="chatDot"></span></button>
 <script>
@@ -962,6 +986,7 @@ async function resetApp() {
   location.reload();
 }
 
+
 /* ---------- Chat ---------- */
 function myLabel() {
   const n = myName();
@@ -1458,34 +1483,52 @@ newGame("G");
 menuAutoHidden = true;
 
 
+(() => {
+  const btn = document.getElementById('installBtn');
+  const dlg = document.getElementById('iosHelp');
+  const ua = navigator.userAgent;
+  const iOS = /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const installed = () => navigator.standalone === true ||
+    matchMedia('(display-mode: standalone)').matches;
+  const inApp = /FBAN|FBAV|Instagram|Line|WhatsApp|LinkedInApp|Snapchat|TikTok/i.test(ua);
+  let evt = null;
+
+  if (installed()) btn.hidden = true;
+
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    evt = e;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    evt = null;
+    localStorage.setItem('installed', 1);
+    btn.hidden = true;
+  });
+
+  btn.addEventListener('click', async () => {
+    if (installed()) return alert('You are already using the installed app.');
+    if (evt) {
+      evt.prompt();
+      await evt.userChoice;
+      evt = null;
+    } else if (iOS) {
+      document.getElementById('iosWarn').hidden = !inApp;
+      dlg.showModal();
+    } else if (localStorage.getItem('installed') === '1') {
+      alert('Baghchal is already installed. Open it from your home screen or app list.');
+    } else {
+      alert('To install, open your browser menu and choose Install app or Add to Home screen.');
+    }
+  });
+
+  document.getElementById('iosClose').onclick = () => dlg.close();
+})();
+
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 
-let installEvt = null;
-const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault();
-  installEvt = e;
-  localStorage.removeItem("installed");
-});
-
-window.addEventListener("appinstalled", () => {
-  installEvt = null;
-  localStorage.setItem("installed", "1");
-});
-
-function installApp() {
-  if (isStandalone) {
-    alert("You are already using the installed app.");
-  } else if (installEvt) {
-    installEvt.prompt();
-    installEvt = null;
-  } else if (localStorage.getItem("installed") === "1") {
-    alert("Baghchal is already installed. Open it from your home screen or app list.");
-  } else {
-    alert("To install: open your browser menu and choose 'Install app' or 'Add to Home screen'.");
-  }
-}
 </script>
 <script>
 function googleTranslateElementInit() {
