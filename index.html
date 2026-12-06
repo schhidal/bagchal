@@ -893,6 +893,29 @@ function startHeartbeat(o) {
     }
   }, 10000);
 }
+
+function cleanupSession() {
+  try {
+    if (online) {
+      online.leaving = true;
+      if (online.conn) online.conn.close();
+      if (online.specs) online.specs.forEach(c => { try { c.close(); } catch (e) {} });
+      if (online.peer) online.peer.destroy();
+    }
+  } catch (e) {}
+  online = null;
+  try { sessionStorage.clear(); } catch (e) {}
+}
+window.addEventListener("pagehide", cleanupSession);
+
+async function resetApp() {
+  const regs = await navigator.serviceWorker.getRegistrations();
+  await Promise.all(regs.map(r => r.unregister()));
+  const keys = await caches.keys();
+  await Promise.all(keys.map(k => caches.delete(k)));
+  location.reload();
+}
+
 /* ---------- Chat ---------- */
 function myLabel() {
   const n = myName();
